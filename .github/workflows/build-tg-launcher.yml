@@ -210,7 +210,7 @@ jobs:
             app/build/outputs/apk/release/output-metadata.json
 
       - name: Publish direct APK download (TG beta release)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.TG_SIGNING_READY == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tg-launcher-${{ env.TG_VERSION_NAME }}
@@ -221,7 +221,7 @@ jobs:
           make_latest: false
           body: |
             Automated TG Launcher beta-channel APK build.
-            This APK is signed with the persistent TG Launcher release key when repository signing secrets are configured.
+            This APK is signed with the persistent TG Launcher release key.
             Install over an existing TG Launcher only when the signing certificate matches.
             Android versionCode: ${{ env.TG_VERSION_CODE }}
           files: |
