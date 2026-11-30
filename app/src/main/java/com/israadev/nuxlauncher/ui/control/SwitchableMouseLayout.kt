@@ -214,16 +214,13 @@ fun SwitchableMouseLayout(
                                     if (longPressTriggered) {
                                         currentOnLongPressEnd()
                                     } else if (!isDragging && !disableGestures) {
-                                        if (currentCursorMode == CURSOR_DISABLED) {
-                                            CallbackBridge.putMouseEvent(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT)
+                                        val clickPos = if (currentCursorMode == CURSOR_DISABLED ||
+                                            currentControlMode == MouseControlMode.CLICK) {
+                                            upChange.position
                                         } else {
-                                            val clickPos = if (currentControlMode == MouseControlMode.CLICK) {
-                                                upChange.position
-                                            } else {
-                                                currentCursorPos
-                                            }
-                                            currentOnTap(clickPos)
+                                            currentCursorPos
                                         }
+                                        currentOnTap(clickPos)
                                     }
                                     upChange.consume()
                                     activePointerId = null
