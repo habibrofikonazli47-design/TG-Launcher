@@ -199,15 +199,28 @@ object ControlLayoutManager {
                 cornerRadiusDp = 8
             ),
             CustomControlButton(
-                id = "widget_scroll",
-                name = "SCROLL",
+                id = "widget_scroll_up",
+                name = "SCROLL UP",
                 xPercent = 62f,
-                yPercent = 73f,
-                widthDp = 42,
-                heightDp = 76,
+                yPercent = 68f,
+                widthDp = 52,
+                heightDp = 36,
                 opacity = 0.85f,
-                cornerRadiusDp = 12,
-                isScroll = true
+                cornerRadiusDp = 10,
+                isScroll = true,
+                scrollDirection = "UP"
+            ),
+            CustomControlButton(
+                id = "widget_scroll_down",
+                name = "SCROLL DOWN",
+                xPercent = 62f,
+                yPercent = 78f,
+                widthDp = 52,
+                heightDp = 36,
+                opacity = 0.85f,
+                cornerRadiusDp = 10,
+                isScroll = true,
+                scrollDirection = "DOWN"
             ),
 
             // Top-Right System Controls
