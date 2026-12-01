@@ -20,6 +20,7 @@ data class CustomControlButton(
     val cornerRadiusDp: Int = 8,
     val isToggle: Boolean = false,
     val isScroll: Boolean = false,
+    val scrollDirection: String = "BOTH", // "UP", "DOWN", or legacy "BOTH"
     val isSystem: Boolean = false,
     val systemAction: String = "", // "FPS", "KEYBOARD", "HIDE_GUI", "CLOSE", "RECORD"
     val isJoystick: Boolean = false, // Virtual analog WASD joystick
