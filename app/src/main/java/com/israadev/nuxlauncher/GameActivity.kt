@@ -2280,6 +2280,7 @@ fun CustomVirtualButton(
     if (button.isScroll) {
         val density = LocalDensity.current
         val thresholdPx = with(density) { 14.dp.toPx() }
+        val direction = button.scrollDirection
 
         Box(
             modifier = modifier
@@ -2310,10 +2311,11 @@ fun CustomVirtualButton(
                                     if (!hasDragged) {
                                         // Tap: top half scrolls UP, bottom half scrolls DOWN
                                         val h = size.height
-                                        if (startY < h / 2f) {
-                                            CallbackBridge.sendScroll(0.0, 1.0)
-                                        } else {
-                                            CallbackBridge.sendScroll(0.0, -1.0)
+                                        when (direction) {
+                                            "UP" -> CallbackBridge.sendScroll(0.0, 1.0)
+                                            "DOWN" -> CallbackBridge.sendScroll(0.0, -1.0)
+                                            else -> if (startY < h / 2f) CallbackBridge.sendScroll(0.0, 1.0)
+                                                    else CallbackBridge.sendScroll(0.0, -1.0)
                                         }
                                     }
                                     break
@@ -2327,11 +2329,11 @@ fun CustomVirtualButton(
 
                                 if (totalDragY <= -thresholdPx) {
                                     // Slide UP -> Scroll UP (hotbar prev)
-                                    CallbackBridge.sendScroll(0.0, 1.0)
+                                    if (direction != "DOWN") CallbackBridge.sendScroll(0.0, 1.0)
                                     totalDragY = 0f
                                 } else if (totalDragY >= thresholdPx) {
                                     // Slide DOWN -> Scroll DOWN (hotbar next)
-                                    CallbackBridge.sendScroll(0.0, -1.0)
+                                    if (direction != "UP") CallbackBridge.sendScroll(0.0, -1.0)
                                     totalDragY = 0f
                                 }
                                 change.consume()
@@ -2350,7 +2352,7 @@ fun CustomVirtualButton(
                     .padding(vertical = 4.dp)
             ) {
                 Text(
-                    text = "▲",
+                    text = if (direction == "DOWN") "" else "▲",
                     color = if (isPressed) Color(0xFF022C22) else Color(0xFF34D399),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Black
@@ -2363,7 +2365,7 @@ fun CustomVirtualButton(
                     maxLines = 1
                 )
                 Text(
-                    text = "▼",
+                    text = if (direction == "UP") "" else "▼",
                     color = if (isPressed) Color(0xFF022C22) else Color(0xFF34D399),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Black
