@@ -203,7 +203,6 @@ fun SwitchableMouseLayout(
                                             sendScaledCursor(moveChange.position.x, moveChange.position.y)
                                         }
                                     }
-                                    moveChange.consume()
                                 }
                             }
 
@@ -222,7 +221,6 @@ fun SwitchableMouseLayout(
                                         }
                                         currentOnTap(clickPos)
                                     }
-                                    upChange.consume()
                                     activePointerId = null
                                 }
                             }
