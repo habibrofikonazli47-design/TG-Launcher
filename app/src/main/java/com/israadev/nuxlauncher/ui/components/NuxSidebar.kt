@@ -106,7 +106,7 @@ fun NuxSidebar(
                 .clip(logoShape)
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF173B67), Color(0xFF10233E), Color(0xFF0B1423))
+                        listOf(Color(0xFF15564F), Color(0xFF10332F), Color(0xFF0B1D1C))
                     )
                 )
                 .border(1.dp, Color(0x6655F2D2), logoShape)
@@ -153,7 +153,7 @@ fun NuxSidebar(
                             .clip(itemShape)
                             .background(
                                 if (isSelected) Brush.horizontalGradient(
-                                    listOf(Color(0xFF1C5FA5), Color(0xFF12365E), Color(0xFF10233D))
+                                    listOf(Color(0xFF176D60), Color(0xFF12483F), Color(0xFF102B29))
                                 ) else Brush.verticalGradient(
                                     listOf(Color.White.copy(alpha = 0.035f), Color.Transparent)
                                 )
@@ -218,7 +218,7 @@ fun NuxSidebar(
                 .size((30.dp).resp())
                 .clip(CircleShape)
                 .background(TGSidebarSurface)
-                .border(1.dp, Color(0x334FCBFF), CircleShape)
+                .border(1.dp, Color(0x3355F2D2), CircleShape)
                 .clickable { onOpenAbout() },
             contentAlignment = Alignment.Center
         ) {
