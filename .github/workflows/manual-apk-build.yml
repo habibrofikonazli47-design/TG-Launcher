@@ -1,6 +1,10 @@
 name: TG Launcher manual APK build
 
 on:
+  push:
+    branches: [main, ui-reference-teal-dashboard]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version_name:
