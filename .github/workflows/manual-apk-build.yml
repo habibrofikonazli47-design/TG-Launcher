@@ -1,44 +1,155 @@
-name: TG Launcher manual APK build
+name: TG Launcher stable APK build
 
 on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Version name"
+        description: "Release version"
         required: true
-        default: "1.1.8-tg001"
+        default: "1.1.8-tg358"
+        type: string
       version_code:
-        description: "Version code"
+        description: "Android versionCode (must be greater than the previous release)"
         required: true
         default: "1278"
+        type: string
+      channel:
+        description: "Release channel"
+        required: true
+        default: "stable"
+        type: choice
+        options:
+          - stable
+          - beta
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: tg-launcher-manual-release
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Check out TG Launcher
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-          # AGP may look for android-37 while SDK Manager installs android-37.0.
-          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+
+      - name: Install Android SDK 37
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
-      - name: Build debug APK
+
+      - name: Validate release version
+        shell: bash
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
         run: |
+          set -euo pipefail
+          [[ "$VERSION_NAME" =~ ^1\.1\.[0-9]+-tg[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          (( VERSION_CODE > 1277 ))
+          echo "TG_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "TG_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Configure persistent release signing
+        shell: bash
+        env:
+          TG_SIGNING_KEYSTORE_BASE64: ${{ secrets.TG_SIGNING_KEYSTORE_BASE64 }}
+          TG_SIGNING_STORE_PASSWORD: ${{ secrets.TG_SIGNING_STORE_PASSWORD }}
+          TG_SIGNING_KEY_ALIAS: ${{ secrets.TG_SIGNING_KEY_ALIAS }}
+          TG_SIGNING_KEY_PASSWORD: ${{ secrets.TG_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TG_SIGNING_KEYSTORE_BASE64" || -z "$TG_SIGNING_STORE_PASSWORD" || -z "$TG_SIGNING_KEY_ALIAS" || -z "$TG_SIGNING_KEY_PASSWORD" ]]; then
+            echo "Persistent release signing secrets are required; refusing to publish a debug-signed APK." >&2
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/tg-launcher-release.jks"
+          printf '%s' "$TG_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          {
+            echo "TG_SIGNING_STORE_FILE=$KEYSTORE_PATH"
+            echo "TG_SIGNING_STORE_PASSWORD=$TG_SIGNING_STORE_PASSWORD"
+            echo "TG_SIGNING_KEY_ALIAS=$TG_SIGNING_KEY_ALIAS"
+            echo "TG_SIGNING_KEY_PASSWORD=$TG_SIGNING_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        shell: bash
+        run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug -PTG_VERSION_NAME="${{ inputs.version_name }}" -PTG_VERSION_CODE="${{ inputs.version_code }}"
-      - uses: actions/upload-artifact@v4
+          ./gradlew --no-daemon clean :app:assembleRelease \
+            -PTG_VERSION_NAME="$TG_VERSION_NAME" \
+            -PTG_VERSION_CODE="$TG_VERSION_CODE"
+
+      - name: Verify APK, signature, package and ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/TG-Launcher-v$TG_VERSION_NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          test -s "$APK"
+          METADATA="app/build/outputs/apk/release/output-metadata.json"
+          jq -e --argjson code "$TG_VERSION_CODE" --arg name "$TG_VERSION_NAME" \
+            '.elements[0].versionCode == $code and .elements[0].versionName == $name' "$METADATA"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/tg-signature.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" /tmp/tg-signature.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/tg-signature.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/tg-signature.txt
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee /tmp/tg-badging.txt
+          grep -q "package: name='com.tg.launcher'" /tmp/tg-badging.txt
+          grep -q "application-label:'TG Launcher'" /tmp/tg-badging.txt
+          grep -q "native-code: .*arm64-v8a" /tmp/tg-badging.txt
+          grep -q "native-code: .*armeabi-v7a" /tmp/tg-badging.txt
+          unzip -tq "$APK"
+          sha256sum "$APK"
+
+      - name: Publish stable or beta APK release
+        uses: softprops/action-gh-release@v2
         with:
-          name: TG-Launcher-debug-${{ inputs.version_name }}
-          path: app/build/outputs/apk/debug/*.apk
+          tag_name: tg-launcher-${{ inputs.version_name }}
+          target_commitish: ${{ github.sha }}
+          name: TG Launcher ${{ inputs.version_name }}
+          draft: false
+          prerelease: ${{ inputs.channel == 'beta' }}
+          make_latest: ${{ inputs.channel == 'stable' && 'true' || 'false' }}
+          body: |
+            TG Launcher ${{ inputs.channel }} release.
+            Built from the repository source and signed with the persistent TG Launcher release key.
+            Android versionCode: ${{ inputs.version_code }}.
+            Update-install compatibility must be confirmed against the installed APK signing certificate.
+          files: |
+            app/build/outputs/apk/release/TG-Launcher-v${{ inputs.version_name }}.apk
+            app/build/outputs/apk/release/output-metadata.json
+
+      - name: Upload verified APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TG-Launcher-${{ inputs.channel }}-${{ inputs.version_name }}
+          path: |
+            app/build/outputs/apk/release/TG-Launcher-v${{ inputs.version_name }}.apk
+            app/build/outputs/apk/release/output-metadata.json
           if-no-files-found: error
+          retention-days: 30
