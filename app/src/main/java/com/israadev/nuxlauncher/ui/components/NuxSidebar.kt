@@ -37,8 +37,8 @@ import com.israadev.nuxlauncher.core.lang.tr
 
 private val TGSidebarBackground = Color(0xFF080E1A)
 private val TGSidebarSurface = Color(0xFF101B2D)
-private val TGSidebarBlue = Color(0xFF278BFF)
-private val TGSidebarCyan = Color(0xFF50D7FF)
+private val TGSidebarBlue = Color(0xFF00BFA5)
+private val TGSidebarCyan = Color(0xFF55F2D2)
 private val TGSidebarMuted = Color(0xFF8998AD)
 
 data class NuxNavItem(
@@ -90,7 +90,7 @@ fun NuxSidebar(
             )
             .border(
                 width = 1.dp,
-                color = Color(0x22278BFF),
+                color = Color(0x2200BFA5),
                 shape = sidebarShape
             )
             .padding(top = (12.dp).resp(), bottom = (12.dp).resp(), start = (6.dp).resp(), end = (6.dp).resp()),
@@ -109,7 +109,7 @@ fun NuxSidebar(
                         listOf(Color(0xFF173B67), Color(0xFF10233E), Color(0xFF0B1423))
                     )
                 )
-                .border(1.dp, Color(0x6650D7FF), logoShape)
+                .border(1.dp, Color(0x6655F2D2), logoShape)
                 .clickable { onTabSelected("home") },
             contentAlignment = Alignment.Center
         ) {
@@ -161,7 +161,7 @@ fun NuxSidebar(
                             .border(
                                 width = 1.dp,
                                 brush = if (isSelected) Brush.horizontalGradient(
-                                    listOf(Color(0xAA50D7FF), Color(0x55278BFF))
+                                    listOf(Color(0xAA55F2D2), Color(0x5500BFA5))
                                 ) else Brush.verticalGradient(
                                     listOf(Color(0x1FFFFFFF), Color.Transparent)
                                 ),
