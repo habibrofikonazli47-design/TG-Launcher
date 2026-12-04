@@ -460,7 +460,7 @@ fun DashboardScreen() {
                                             Box(
                                                 modifier = Modifier
                                                     .size((22.dp).resp())
-                                                    .background(Color(0xFF278BFF), CircleShape),
+                                                    .background(Color(0xFF00BFA5), CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
@@ -515,7 +515,7 @@ fun DashboardScreen() {
                                                         ) {
                                                             Text(
                                                                 text = acc.username,
-                                                                color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                                color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                                 fontSize = (12.sp).resp()
                                                             )
@@ -523,7 +523,7 @@ fun DashboardScreen() {
                                                                 Icon(
                                                                     imageVector = Icons.Default.Check,
                                                                     contentDescription = "Selected",
-                                                                    tint = Color(0xFF278BFF),
+                                                                    tint = Color(0xFF00BFA5),
                                                                     modifier = Modifier.size((16.dp).resp())
                                                                 )
                                                             }
@@ -543,7 +543,7 @@ fun DashboardScreen() {
                                             text = {
                                                 Text(
                                                     text = tr("dashboard.manage_accounts"),
-                                                    color = Color(0xFF278BFF),
+                                                    color = Color(0xFF00BFA5),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = (12.sp).resp()
                                                 )
@@ -721,7 +721,7 @@ fun DashboardScreen() {
                                     Box(
                                         modifier = Modifier
                                             .size((44.dp).resp())
-                                            .background(Color(0xFF278BFF), numBoxShape)
+                                            .background(Color(0xFF00BFA5), numBoxShape)
                                             .clip(numBoxShape),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -783,7 +783,7 @@ fun DashboardScreen() {
                                                     // Loader tag using TG electric blue
                                                     Box(
                                                         modifier = Modifier
-                                                            .background(Color(0xFF278BFF), RoundedCornerShape((8.dp).resp()))
+                                                            .background(Color(0xFF00BFA5), RoundedCornerShape((8.dp).resp()))
                                                             .padding(horizontal = (7.dp).resp(), vertical = (2.dp).resp())
                                                     ) {
                                                         Text(
@@ -876,7 +876,7 @@ fun DashboardScreen() {
                                                                 Column(modifier = Modifier.weight(1f)) {
                                                                     Text(
                                                                         text = inst.name,
-                                                                        color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                                        color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                                         fontSize = (12.sp).resp(),
                                                                         maxLines = 1
@@ -895,7 +895,7 @@ fun DashboardScreen() {
                                                                         Icon(
                                                                             imageVector = Icons.Default.Check,
                                                                             contentDescription = tr("common.selected"),
-                                                                            tint = Color(0xFF278BFF),
+                                                                            tint = Color(0xFF00BFA5),
                                                                             modifier = Modifier.size((16.dp).resp())
                                                                         )
                                                                     }
@@ -939,12 +939,12 @@ fun DashboardScreen() {
                                                         Icon(
                                                             imageVector = Icons.Default.Add,
                                                             contentDescription = tr("common.add"),
-                                                            tint = Color(0xFF278BFF),
+                                                            tint = Color(0xFF00BFA5),
                                                             modifier = Modifier.size((18.dp).resp())
                                                         )
                                                         Text(
                                                             text = tr("dashboard.add_new_instance"),
-                                                            color = Color(0xFF278BFF),
+                                                            color = Color(0xFF00BFA5),
                                                             fontWeight = FontWeight.Bold,
                                                             fontSize = (12.5.sp).resp()
                                                         )
@@ -966,7 +966,7 @@ fun DashboardScreen() {
                                     Row(
                                         modifier = Modifier
                                             .clip(playBtnShape)
-                                            .background(Color(0xFF278BFF), playBtnShape)
+                                            .background(Color(0xFF00BFA5), playBtnShape)
                                             .clickable {
                                                 if (inst == null) {
                                                     handleRequestCreateInstance()
