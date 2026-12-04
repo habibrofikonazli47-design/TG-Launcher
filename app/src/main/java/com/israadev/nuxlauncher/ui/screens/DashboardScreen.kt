@@ -296,7 +296,7 @@ fun DashboardScreen() {
                 val mainCardShape = RoundedCornerShape((24.dp).resp())
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.66f)
                         .fillMaxHeight()
                         .padding(top = (8.dp).resp(), bottom = (8.dp).resp(), end = (8.dp).resp())
                         .clip(mainCardShape)
@@ -384,7 +384,7 @@ fun DashboardScreen() {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .fillMaxWidth(0.64f)
+                                .fillMaxWidth()
                                 .align(Alignment.CenterStart)
                         ) {
 
@@ -1064,16 +1064,14 @@ fun DashboardScreen() {
                         }
                     }
                 }
-            }
-
             // Reference-inspired instance rail: stays separate from the launch action so existing
             // download, runtime, account and renderer checks continue to use the original flow.
             if (currentTab == "home") {
                 Column(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
+                        .weight(0.34f)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.34f)
+                        .padding(start = (8.dp).resp())
                         .padding(top = (58.dp).resp(), bottom = (76.dp).resp(), end = (12.dp).resp())
                         .clip(RoundedCornerShape((20.dp).resp()))
                         .background(Color(0xE9151B24))
@@ -1175,6 +1173,8 @@ fun DashboardScreen() {
                         fontSize = (8.sp).resp()
                     )
                 }
+            }
+
             }
 
             // Floating Voice Bar
