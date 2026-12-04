@@ -1122,7 +1122,7 @@ fun DashboardScreen() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape((12.dp).resp()))
-                                        .background(if (isSelected) Color(0x2633D9B5) else Color(0x171FFFFFF))
+                                        .background(if (isSelected) Color(0x2633D9B5) else Color(0x17FFFFFF))
                                         .border(
                                             1.dp,
                                             if (isSelected) Color(0x9955F2D2) else Color(0x22FFFFFF),
