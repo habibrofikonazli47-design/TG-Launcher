@@ -1104,7 +1104,61 @@ fun DashboardScreen() {
                             Text("TAMBAH", color = Color(0xFF55F2D2), fontWeight = FontWeight.Bold, fontSize = (9.sp).resp())
                         }
                     }
-                    Spacer(Modifier.height((10.dp).resp()))
+                    Spacer(Modifier.height((12.dp).resp()))
+                    // Active instance summary card: clear hierarchy matching the reference rail.
+                    val activeInstance = selectedInstance
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape((14.dp).resp()))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF123A35), Color(0xFF102722), Color(0xFF101923))
+                                )
+                            )
+                            .border(1.dp, Color(0x6655F2D2), RoundedCornerShape((14.dp).resp()))
+                            .padding((11.dp).resp())
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy((5.dp).resp())
+                        ) {
+                            Box(Modifier.size((6.dp).resp()).background(Color(0xFF55F2D2), CircleShape))
+                            Text(
+                                text = if (activeInstance != null) "INSTANCE AKTIF" else "BELUM ADA INSTANCE",
+                                color = Color(0xFF9CEBDD),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (8.sp).resp(),
+                                letterSpacing = (0.7.sp).resp()
+                            )
+                        }
+                        Spacer(Modifier.height((7.dp).resp()))
+                        Text(
+                            text = activeInstance?.name ?: "Buat instance pertama",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = (13.sp).resp(),
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height((3.dp).resp()))
+                        Text(
+                            text = activeInstance?.let { "${it.loader.uppercase()}  •  Minecraft ${it.mcVersion}" }
+                                ?: "Pilih versi Minecraft untuk mulai bermain",
+                            color = Color(0xFFB4C7C4),
+                            fontSize = (8.5.sp).resp(),
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.height((12.dp).resp()))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("DAFTAR INSTANCE", color = Color(0xFFA8B8C4), fontWeight = FontWeight.Bold, fontSize = (8.sp).resp(), letterSpacing = (0.7.sp).resp())
+                        Text("${instances.size} TERPASANG", color = Color(0xFF55F2D2), fontWeight = FontWeight.Bold, fontSize = (7.5.sp).resp())
+                    }
+                    Spacer(Modifier.height((7.dp).resp()))
                     if (instances.isEmpty()) {
                         Text(
                             text = tr("dashboard.no_instances"),
