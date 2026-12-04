@@ -2040,6 +2040,25 @@ fun GameScreen(
             }
         }
 
+        // Invisible hit targets aligned over Minecraft's native 1-9 hotbar.
+        // No visual buttons are drawn; taps are translated to the matching number key.
+        if (isControlVisible && !isKeyboardRequested && gameCursorMode == CURSOR_DISABLED) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.44f)
+                    .fillMaxHeight(0.11f)
+                    .pointerInput(screenWidth, screenHeight) {
+                        detectTapGestures { tap ->
+                            val slot = (tap.x / size.width * 9f).toInt().coerceIn(0, 8)
+                            val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot
+                            CallbackBridge.sendKeyPress(key, true)
+                            CallbackBridge.sendKeyPress(key, false)
+                        }
+                    }
+            )
+        }
+
         // Exit Confirmation Dialog
         if (showExitConfirmDialog) {
             Dialog(
