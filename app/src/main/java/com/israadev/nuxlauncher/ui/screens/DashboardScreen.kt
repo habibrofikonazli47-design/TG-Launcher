@@ -382,7 +382,10 @@ fun DashboardScreen() {
                     } else {
                         // --- CINEMATIC HOME BANNER VIEW (Matching Reference Screenshot) ---
                         Box(
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.64f)
+                                .align(Alignment.CenterStart)
                         ) {
 
                             // 2. Gradients for Legibility
@@ -1070,7 +1073,7 @@ fun DashboardScreen() {
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.35f)
+                        .fillMaxWidth(0.34f)
                         .padding(top = (58.dp).resp(), bottom = (76.dp).resp(), end = (12.dp).resp())
                         .clip(RoundedCornerShape((20.dp).resp()))
                         .background(Color(0xE9151B24))
