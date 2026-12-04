@@ -1063,6 +1063,117 @@ fun DashboardScreen() {
                 }
             }
 
+            // Reference-inspired instance rail: stays separate from the launch action so existing
+            // download, runtime, account and renderer checks continue to use the original flow.
+            if (currentTab == "home") {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.35f)
+                        .padding(top = (58.dp).resp(), bottom = (76.dp).resp(), end = (12.dp).resp())
+                        .clip(RoundedCornerShape((20.dp).resp()))
+                        .background(Color(0xE9151B24))
+                        .border(1.dp, Color(0x4455F2D2), RoundedCornerShape((20.dp).resp()))
+                        .padding((12.dp).resp())
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "INSTANCE (${instances.size})",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = (11.sp).resp(),
+                            letterSpacing = (0.6.sp).resp()
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape((10.dp).resp()))
+                                .background(Color(0x2600BFA5))
+                                .border(1.dp, Color(0x6655F2D2), RoundedCornerShape((10.dp).resp()))
+                                .clickable { handleRequestCreateInstance() }
+                                .padding(horizontal = (9.dp).resp(), vertical = (7.dp).resp()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy((4.dp).resp())
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF55F2D2), modifier = Modifier.size((13.dp).resp()))
+                            Text("TAMBAH", color = Color(0xFF55F2D2), fontWeight = FontWeight.Bold, fontSize = (9.sp).resp())
+                        }
+                    }
+                    Spacer(Modifier.height((10.dp).resp()))
+                    if (instances.isEmpty()) {
+                        Text(
+                            text = tr("dashboard.no_instances"),
+                            color = Color(0xFFA1A1AA),
+                            fontSize = (10.sp).resp(),
+                            modifier = Modifier.padding((8.dp).resp())
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy((7.dp).resp())
+                        ) {
+                            instances.forEach { inst ->
+                                val isSelected = inst.id == selectedInstance?.id
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape((12.dp).resp()))
+                                        .background(if (isSelected) Color(0x2633D9B5) else Color(0x171FFFFFF))
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) Color(0x9955F2D2) else Color(0x22FFFFFF),
+                                            RoundedCornerShape((12.dp).resp())
+                                        )
+                                        .clickable { InstanceManager.selectInstance(inst) }
+                                        .padding(horizontal = (9.dp).resp(), vertical = (10.dp).resp()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy((6.dp).resp())
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = inst.name,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = (10.5.sp).resp(),
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "${inst.mcVersion}  ${inst.loader.uppercase()}",
+                                            color = Color(0xFF55F2D2),
+                                            fontSize = (8.sp).resp(),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(0xFF00BFA5), modifier = Modifier.size((15.dp).resp()))
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size((25.dp).resp())
+                                            .clip(CircleShape)
+                                            .background(Color(0x22FFFFFF))
+                                            .clickable { instanceToEdit = inst },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Outlined.Settings, contentDescription = "Instance settings", tint = Color(0xFFD4D4D8), modifier = Modifier.size((13.dp).resp()))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height((8.dp).resp()))
+                    Text(
+                        text = "Pilih instance untuk mengubah versi aktif",
+                        color = Color(0xFF8998AD),
+                        fontSize = (8.sp).resp()
+                    )
+                }
+            }
+
             // Floating Voice Bar
             if (currentTab != "friends") {
                 FloatingVoiceBar(
