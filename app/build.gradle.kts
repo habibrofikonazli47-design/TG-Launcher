@@ -18,12 +18,13 @@ val rawServerApiKey: String = localProperties.getProperty("tg.server.api.key") ?
 val rawAiApiKey: String = localProperties.getProperty("tg.ai.api.key") ?: ""
 val rawAiApiKey2: String = localProperties.getProperty("tg.ai.api.key2") ?: ""
 val rawAiApiKey3: String = localProperties.getProperty("tg.ai.api.key3") ?: ""
+// Keep local/IDE builds aligned with the next release; CI may override both values explicitly.
 val tgVersionCode: Int = providers.gradleProperty("TG_VERSION_CODE").orNull?.toIntOrNull()
     ?: System.getenv("TG_VERSION_CODE")?.toIntOrNull()
-    ?: 19
+    ?: 1278
 val tgVersionName: String = providers.gradleProperty("TG_VERSION_NAME").orNull
     ?: System.getenv("TG_VERSION_NAME")
-    ?: "1.1.7-tg009"
+    ?: "1.1.8-tg358"
 val tgSigningStoreFile: String? = System.getenv("TG_SIGNING_STORE_FILE")
 val tgSigningStorePassword: String? = System.getenv("TG_SIGNING_STORE_PASSWORD")
 val tgSigningKeyAlias: String? = System.getenv("TG_SIGNING_KEY_ALIAS")
@@ -52,8 +53,7 @@ android {
             useSupportLibrary = true
         }
 
-        // Ship a universal ARM APK for both 64-bit and 32-bit Android userspace.
-        // Infinix Smart 10 (X6725) supports arm64-v8a and armeabi-v7a.
+        // Universal ARM package supports 64-bit and 32-bit Android userspace.
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
@@ -61,8 +61,7 @@ android {
     }
 
     signingConfigs {
-        // Keep both legacy JAR (v1) and APK (v2) signatures for broader
-        // compatibility with Android/OEM package installers.
+        // Retain legacy JAR (v1) and APK (v2/v3) schemes for supported Android versions.
         getByName("debug") {
             enableV1Signing = true
             enableV2Signing = true
@@ -83,8 +82,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Use the persistent release key when configured. Debug signing is CI-only fallback;
-            // it must never be published as an install-over-update release.
+            // CI release publishing separately requires the persistent release key.
             signingConfig = if (hasStableSigning) signingConfigs.getByName("tgRelease") else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
