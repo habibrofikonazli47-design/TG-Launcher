@@ -158,7 +158,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ path: 
       }
       const registrationEmail = String(body.email || '').trim().toLowerCase();
       const accountPolicy = policies.accounts || {};
-      if (accountPolicy.otpRequireEmailVerification === true) {
+      if (accountPolicy.otpEnabled === true || accountPolicy.otpRequireEmailVerification === true) {
         if (accountPolicy.otpEnabled !== true) {
           return NextResponse.json({ error: 'Verifikasi email wajib tetapi layanan OTP belum aktif. Hubungi administrator.' }, { status: 503 });
         }
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ path: 
       const displayName = String(body.username || auth.email.split('@')[0]).trim();
       await firebasePost('accounts:update', { idToken: auth.idToken, displayName, returnSecureToken: true });
       const profile = await ensureProfile(String(auth.localId), String(auth.email).toLowerCase(), displayName);
-      if (accountPolicy.otpRequireEmailVerification === true) {
+      if (accountPolicy.otpEnabled === true || accountPolicy.otpRequireEmailVerification === true) {
         await database()`DELETE FROM email_otp_verifications WHERE email=${registrationEmail}`;
       }
       return NextResponse.json(await userResponse(profile, { idToken: auth.idToken, refreshToken: auth.refreshToken, message: 'Registrasi berhasil.' }));
