@@ -310,7 +310,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color(0xFF278BFF),
+                            tint = Color(0xFF00BFA5),
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -349,7 +349,7 @@ fun SettingsScreen(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(4.dp))
                             .background(
-                                if (isProfileTab) Color(0xFF278BFF) else Color.Transparent
+                                if (isProfileTab) Color(0xFF00BFA5) else Color.Transparent
                             )
                             .clickable { activeSettingsTab = "profile" }
                             .padding(horizontal = 8.dp),
@@ -378,7 +378,7 @@ fun SettingsScreen(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(4.dp))
                             .background(
-                                if (isGameTab) Color(0xFF278BFF) else Color.Transparent
+                                if (isGameTab) Color(0xFF00BFA5) else Color.Transparent
                             )
                             .clickable { activeSettingsTab = "game" }
                             .padding(horizontal = 8.dp),
@@ -408,7 +408,7 @@ fun SettingsScreen(
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(4.dp))
                             .background(
-                                if (isAiTab) Color(0xFF278BFF) else Color.Transparent
+                                if (isAiTab) Color(0xFF00BFA5) else Color.Transparent
                             )
                             .clickable { activeSettingsTab = "ai" }
                             .padding(horizontal = 8.dp),
@@ -445,7 +445,7 @@ fun SettingsScreen(
                             .height(26.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(NuxColors.SurfaceElevated, RoundedCornerShape(6.dp))
-                            .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                             .clickable { isTopLangMenuExpanded = true }
                             .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center
@@ -457,7 +457,7 @@ fun SettingsScreen(
                             Text(text = activeLanguage.flag, fontSize = 12.sp)
                             Text(
                                 text = activeLanguage.name,
-                                color = Color(0xFF50D7FF),
+                                color = Color(0xFF55F2D2),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -495,7 +495,7 @@ fun SettingsScreen(
                                             Column {
                                                 Text(
                                                     text = lang.name,
-                                                    color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                    color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                     fontSize = 11.sp
                                                 )
@@ -512,7 +512,7 @@ fun SettingsScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = "Selected",
-                                                tint = Color(0xFF278BFF),
+                                                tint = Color(0xFF00BFA5),
                                                 modifier = Modifier.size(15.dp)
                                             )
                                         }
@@ -538,7 +538,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = "${totalRamMb / 1024} GB RAM",
-                        color = Color(0xFF50D7FF),
+                        color = Color(0xFF55F2D2),
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -594,7 +594,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.AccountCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -653,7 +653,7 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(34.dp),
-                                    backgroundColor = Color(0xFF278BFF),
+                                    backgroundColor = Color(0xFF00BFA5),
                                     contentColor = Color.White,
                                     cornerRadius = 6.dp,
                                     enabled = !isUploadingAvatar
@@ -823,7 +823,7 @@ fun SettingsScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.Language,
                                                 contentDescription = null,
-                                                tint = Color(0xFF278BFF),
+                                                tint = Color(0xFF00BFA5),
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Text(
@@ -848,7 +848,7 @@ fun SettingsScreen(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .background(NuxColors.SurfaceInput, RoundedCornerShape(6.dp))
-                                                .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                                .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                                                 .clickable { isCardLangMenuExpanded = true }
                                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                                             contentAlignment = Alignment.Center
@@ -860,7 +860,7 @@ fun SettingsScreen(
                                                 Text(text = activeLanguage.flag, fontSize = 12.sp)
                                                 Text(
                                                     text = activeLanguage.name,
-                                                    color = Color(0xFF50D7FF),
+                                                    color = Color(0xFF55F2D2),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 9.5.sp
                                                 )
@@ -898,7 +898,7 @@ fun SettingsScreen(
                                                                 Column {
                                                                     Text(
                                                                         text = lang.name,
-                                                                        color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                                        color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                                         fontSize = 11.sp
                                                                     )
@@ -915,7 +915,7 @@ fun SettingsScreen(
                                                                 Icon(
                                                                     imageVector = Icons.Default.Check,
                                                                     contentDescription = "Selected",
-                                                                    tint = Color(0xFF278BFF),
+                                                                    tint = Color(0xFF00BFA5),
                                                                     modifier = Modifier.size(15.dp)
                                                                 )
                                                             }
@@ -951,7 +951,7 @@ fun SettingsScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Info,
                                         contentDescription = null,
-                                        tint = Color(0xFF278BFF),
+                                        tint = Color(0xFF00BFA5),
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
@@ -988,7 +988,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Badge,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1056,7 +1056,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(34.dp),
-                                backgroundColor = Color(0xFF278BFF),
+                                backgroundColor = Color(0xFF00BFA5),
                                 contentColor = Color.White,
                                 cornerRadius = 6.dp,
                                 enabled = !isSavingUsername
@@ -1162,7 +1162,7 @@ fun SettingsScreen(
                             NuxCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 backgroundColor = Color(0xFF10243A),
-                                borderColor = Color(0xFF278BFF).copy(alpha = 0.55f),
+                                borderColor = Color(0xFF00BFA5).copy(alpha = 0.55f),
                                 borderWidth = 1.dp,
                                 cornerRadius = 8.dp
                             ) {
@@ -1172,7 +1172,7 @@ fun SettingsScreen(
                                 ) {
                                     Text(
                                         text = "MALI-G57 PERFORMANCE MODE",
-                                        color = Color(0xFF50D7FF),
+                                        color = Color(0xFF55F2D2),
                                         fontWeight = FontWeight.Black,
                                         fontSize = 12.sp
                                     )
@@ -1220,7 +1220,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Memory,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1254,19 +1254,19 @@ fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .background(
-                                            if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral.copy(alpha = 0.2f) else Color(0xFF278BFF).copy(alpha = 0.2f),
+                                            if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral.copy(alpha = 0.2f) else Color(0xFF00BFA5).copy(alpha = 0.2f),
                                             RoundedCornerShape(4.dp)
                                         )
                                         .border(
                                             1.dp,
-                                            if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral.copy(alpha = 0.4f) else Color(0xFF50D7FF).copy(alpha = 0.3f),
+                                            if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral.copy(alpha = 0.4f) else Color(0xFF55F2D2).copy(alpha = 0.3f),
                                             RoundedCornerShape(4.dp)
                                         )
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "$ramMb MB (${String.format("%.1f", ramMb / 1024f)} GB)",
-                                        color = if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral else Color(0xFF50D7FF),
+                                        color = if (ramMb > (totalRamMb * 0.75f)) NuxColors.Coral else Color(0xFF55F2D2),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1284,8 +1284,8 @@ fun SettingsScreen(
                                 valueRange = 512f..maxAllocatableRam.toFloat(),
                                 steps = ((maxAllocatableRam - 512) / 128) - 1,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = Color(0xFF50D7FF),
-                                    activeTrackColor = Color(0xFF278BFF),
+                                    thumbColor = Color(0xFF55F2D2),
+                                    activeTrackColor = Color(0xFF00BFA5),
                                     inactiveTrackColor = NuxColors.CardBorder
                                 )
                             )
@@ -1313,12 +1313,12 @@ fun SettingsScreen(
                                                 .height(24.dp)
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(
-                                                    if (isSelected) Color(0xFF278BFF) else NuxColors.SurfaceElevated,
+                                                    if (isSelected) Color(0xFF00BFA5) else NuxColors.SurfaceElevated,
                                                     RoundedCornerShape(4.dp)
                                                 )
                                                 .border(
                                                     1.dp,
-                                                    if (isSelected) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                                    if (isSelected) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                                     RoundedCornerShape(4.dp)
                                                 )
                                                 .clickable {
@@ -1365,7 +1365,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Speed,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1409,7 +1409,7 @@ fun SettingsScreen(
                                                 .size(24.dp)
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(NuxColors.SurfaceElevated)
-                                                .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                                                .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                                                 .clickable {
                                                     selectedConfigRenderer = activeRendererInfo
                                                     showRendererConfigDialog = true
@@ -1419,7 +1419,7 @@ fun SettingsScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Settings,
                                                 contentDescription = "Configure Renderer",
-                                                tint = Color(0xFF50D7FF),
+                                                tint = Color(0xFF55F2D2),
                                                 modifier = Modifier.size(14.dp)
                                             )
                                         }
@@ -1442,7 +1442,7 @@ fun SettingsScreen(
                                             text = "CHANGE",
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF50D7FF)
+                                            color = Color(0xFF55F2D2)
                                         )
                                     }
                                 }
@@ -1460,19 +1460,19 @@ fun SettingsScreen(
                                     text = activeRendererInfo.displayName,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF50D7FF)
+                                    color = Color(0xFF55F2D2)
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .background(Color(0xFF278BFF).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                        .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                                        .background(Color(0xFF00BFA5).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = activeRendererInfo.badge,
                                         fontSize = 8.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF50D7FF),
+                                        color = Color(0xFF55F2D2),
                                         maxLines = 1
                                     )
                                 }
@@ -1519,7 +1519,7 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedTrackColor = NuxColors.SurfaceElevated
                                 )
                             )
@@ -1547,7 +1547,7 @@ fun SettingsScreen(
                                     text = "$resolutionRatio%",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF50D7FF)
+                                    color = Color(0xFF55F2D2)
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
@@ -1560,12 +1560,12 @@ fun SettingsScreen(
                                             .height(24.dp)
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(
-                                                if (isSelected) Color(0xFF278BFF) else NuxColors.SurfaceElevated,
+                                                if (isSelected) Color(0xFF00BFA5) else NuxColors.SurfaceElevated,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                                if (isSelected) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .clickable {
@@ -1614,12 +1614,12 @@ fun SettingsScreen(
                                             .height(24.dp)
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(
-                                                if (isSelected) Color(0xFF278BFF) else NuxColors.SurfaceElevated,
+                                                if (isSelected) Color(0xFF00BFA5) else NuxColors.SurfaceElevated,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                                if (isSelected) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .clickable {
@@ -1668,12 +1668,12 @@ fun SettingsScreen(
                                             .height(24.dp)
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(
-                                                if (isSelected) Color(0xFF278BFF) else NuxColors.SurfaceElevated,
+                                                if (isSelected) Color(0xFF00BFA5) else NuxColors.SurfaceElevated,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                                if (isSelected) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                                 RoundedCornerShape(4.dp)
                                             )
                                             .clickable {
@@ -1728,7 +1728,7 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedTrackColor = NuxColors.SurfaceElevated
                                 )
                             )
@@ -1765,7 +1765,7 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedTrackColor = NuxColors.SurfaceElevated
                                 )
                             )
@@ -1796,7 +1796,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Mouse,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1838,7 +1838,7 @@ fun SettingsScreen(
                                     else
                                         "Touch actions for breaking/mining and placing/using items are enabled.",
                                     fontSize = 9.sp,
-                                    color = if (disableGestures) Color(0xFF50D7FF) else NuxColors.GrayNeutral,
+                                    color = if (disableGestures) Color(0xFF55F2D2) else NuxColors.GrayNeutral,
                                     lineHeight = 12.sp
                                 )
                             }
@@ -1850,7 +1850,7 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedThumbColor = NuxColors.GrayNeutral,
                                     uncheckedTrackColor = NuxColors.CardBorder
                                 )
@@ -1873,7 +1873,7 @@ fun SettingsScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Tune,
                                         contentDescription = null,
-                                        tint = Color(0xFF278BFF),
+                                        tint = Color(0xFF00BFA5),
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
@@ -1896,7 +1896,7 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(34.dp),
-                                    backgroundColor = Color(0xFF278BFF),
+                                    backgroundColor = Color(0xFF00BFA5),
                                     contentColor = Color.White,
                                     cornerRadius = 6.dp
                                 ) {
@@ -1918,12 +1918,12 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .background(
-                                        if (isSlide) Color(0xFF278BFF).copy(alpha = 0.15f) else NuxColors.SurfaceInput,
+                                        if (isSlide) Color(0xFF00BFA5).copy(alpha = 0.15f) else NuxColors.SurfaceInput,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isSlide) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                        if (isSlide) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable {
@@ -1937,7 +1937,7 @@ fun SettingsScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.TouchApp,
                                             contentDescription = null,
-                                            tint = if (isSlide) Color(0xFF50D7FF) else Color.White,
+                                            tint = if (isSlide) Color(0xFF55F2D2) else Color.White,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -1945,7 +1945,7 @@ fun SettingsScreen(
                                             text = tr("settings.mouse_mode_slide_title"),
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = if (isSlide) Color(0xFF50D7FF) else Color.White
+                                            color = if (isSlide) Color(0xFF55F2D2) else Color.White
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -1964,12 +1964,12 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .background(
-                                        if (isClick) Color(0xFF278BFF).copy(alpha = 0.15f) else NuxColors.SurfaceInput,
+                                        if (isClick) Color(0xFF00BFA5).copy(alpha = 0.15f) else NuxColors.SurfaceInput,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isClick) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                        if (isClick) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable {
@@ -1983,7 +1983,7 @@ fun SettingsScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.NearMe,
                                             contentDescription = null,
-                                            tint = if (isClick) Color(0xFF50D7FF) else Color.White,
+                                            tint = if (isClick) Color(0xFF55F2D2) else Color.White,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -1991,7 +1991,7 @@ fun SettingsScreen(
                                             text = tr("settings.mouse_mode_click_title"),
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = if (isClick) Color(0xFF50D7FF) else Color.White
+                                            color = if (isClick) Color(0xFF55F2D2) else Color.White
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -2026,13 +2026,13 @@ fun SettingsScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .background(Color(0xFF278BFF).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                        .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                                        .background(Color(0xFF00BFA5).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "$captureSensitivity%",
-                                        color = Color(0xFF50D7FF),
+                                        color = Color(0xFF55F2D2),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -2047,8 +2047,8 @@ fun SettingsScreen(
                                 valueRange = 50f..300f,
                                 steps = 25,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = Color(0xFF50D7FF),
-                                    activeTrackColor = Color(0xFF278BFF),
+                                    thumbColor = Color(0xFF55F2D2),
+                                    activeTrackColor = Color(0xFF00BFA5),
                                     inactiveTrackColor = NuxColors.CardBorder
                                 )
                             )
@@ -2075,13 +2075,13 @@ fun SettingsScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .background(Color(0xFF278BFF).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                        .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                                        .background(Color(0xFF00BFA5).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.3f), RoundedCornerShape(4.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "$cursorSensitivity%",
-                                        color = Color(0xFF50D7FF),
+                                        color = Color(0xFF55F2D2),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -2096,8 +2096,8 @@ fun SettingsScreen(
                                 valueRange = 50f..300f,
                                 steps = 25,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = Color(0xFF50D7FF),
-                                    activeTrackColor = Color(0xFF278BFF),
+                                    thumbColor = Color(0xFF55F2D2),
+                                    activeTrackColor = Color(0xFF00BFA5),
                                     inactiveTrackColor = NuxColors.CardBorder
                                 )
                             )
@@ -2126,7 +2126,7 @@ fun SettingsScreen(
                                     text = "${mouseSizeDp}dp",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF50D7FF)
+                                    color = Color(0xFF55F2D2)
                                 )
                             }
                             Slider(
@@ -2138,8 +2138,8 @@ fun SettingsScreen(
                                 valueRange = 16f..48f,
                                 steps = 16,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = Color(0xFF50D7FF),
-                                    activeTrackColor = Color(0xFF278BFF),
+                                    thumbColor = Color(0xFF55F2D2),
+                                    activeTrackColor = Color(0xFF00BFA5),
                                     inactiveTrackColor = NuxColors.CardBorder
                                 )
                             )
@@ -2175,8 +2175,8 @@ fun SettingsScreen(
                                     commitSettings()
                                 },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color(0xFF50D7FF),
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedThumbColor = Color(0xFF55F2D2),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedThumbColor = Color.Gray,
                                     uncheckedTrackColor = NuxColors.CardBorder
                                 )
@@ -2234,7 +2234,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(34.dp),
-                                backgroundColor = Color(0xFF278BFF),
+                                backgroundColor = Color(0xFF00BFA5),
                                 contentColor = Color.White,
                                 cornerRadius = 6.dp
                             ) {
@@ -2282,7 +2282,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.AutoFixHigh,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2316,7 +2316,7 @@ fun SettingsScreen(
                                     text = if (aiAutoAnalyze) "Active: AI analyzes crash logs automatically when game terminates unexpectedly."
                                            else "Disabled (Default): AI analysis is triggered manually in crash dialogs to conserve quota.",
                                     fontSize = 9.sp,
-                                    color = if (aiAutoAnalyze) Color(0xFF50D7FF) else NuxColors.GrayNeutral,
+                                    color = if (aiAutoAnalyze) Color(0xFF55F2D2) else NuxColors.GrayNeutral,
                                     lineHeight = 12.sp
                                 )
                             }
@@ -2328,7 +2328,7 @@ fun SettingsScreen(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF278BFF),
+                                    checkedTrackColor = Color(0xFF00BFA5),
                                     uncheckedThumbColor = NuxColors.GrayNeutral,
                                     uncheckedTrackColor = NuxColors.CardBorder
                                 )
@@ -2340,7 +2340,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Key,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2445,7 +2445,7 @@ fun SettingsScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.NetworkCheck,
                                         contentDescription = null,
-                                        tint = Color(0xFF50D7FF),
+                                        tint = Color(0xFF55F2D2),
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -2461,7 +2461,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(34.dp),
-                                backgroundColor = Color(0xFF278BFF),
+                                backgroundColor = Color(0xFF00BFA5),
                                 contentColor = Color.White,
                                 cornerRadius = 6.dp
                             ) {
@@ -2483,12 +2483,12 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
-                                        if (isAiConnectionSuccess) Color(0xFF50D7FF).copy(alpha = 0.15f)
+                                        if (isAiConnectionSuccess) Color(0xFF55F2D2).copy(alpha = 0.15f)
                                         else NuxColors.Coral.copy(alpha = 0.15f)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isAiConnectionSuccess) Color(0xFF50D7FF).copy(alpha = 0.4f)
+                                        if (isAiConnectionSuccess) Color(0xFF55F2D2).copy(alpha = 0.4f)
                                         else NuxColors.Coral.copy(alpha = 0.4f),
                                         RoundedCornerShape(6.dp)
                                     )
@@ -2498,7 +2498,7 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = if (isAiConnectionSuccess) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
                                     contentDescription = null,
-                                    tint = if (isAiConnectionSuccess) Color(0xFF50D7FF) else NuxColors.Coral,
+                                    tint = if (isAiConnectionSuccess) Color(0xFF55F2D2) else NuxColors.Coral,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -2541,7 +2541,7 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Info,
                                     contentDescription = null,
-                                    tint = Color(0xFF278BFF),
+                                    tint = Color(0xFF00BFA5),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -2555,12 +2555,12 @@ fun SettingsScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .background(Color(0xFF50D7FF).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                    .background(Color(0xFF55F2D2).copy(alpha = 0.2f), RoundedCornerShape(4.dp))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "ONLINE & READY",
-                                    color = Color(0xFF50D7FF),
+                                    color = Color(0xFF55F2D2),
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -2600,7 +2600,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .padding(top = 2.dp)
                                             .size(5.dp)
-                                            .background(Color(0xFF50D7FF), CircleShape)
+                                            .background(Color(0xFF55F2D2), CircleShape)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column {
@@ -2625,15 +2625,15 @@ fun SettingsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color(0xFF278BFF).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                                .border(1.dp, Color(0xFF278BFF).copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                .background(Color(0xFF00BFA5).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                                .border(1.dp, Color(0xFF00BFA5).copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                                 .padding(10.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Outlined.Lightbulb,
                                     contentDescription = null,
-                                    tint = Color(0xFF50D7FF),
+                                    tint = Color(0xFF55F2D2),
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -2641,7 +2641,7 @@ fun SettingsScreen(
                                     text = "Want to Use a Personal API Key?",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF50D7FF)
+                                    color = Color(0xFF55F2D2)
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
@@ -2736,7 +2736,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Layers,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -2783,11 +2783,11 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
-                                        if (isSelected) Color(0xFF278BFF).copy(alpha = 0.15f) else NuxColors.SurfaceInput
+                                        if (isSelected) Color(0xFF00BFA5).copy(alpha = 0.15f) else NuxColors.SurfaceInput
                                     )
                                     .border(
                                         width = 1.dp,
-                                        color = if (isSelected) Color(0xFF50D7FF) else NuxColors.CardBorder,
+                                        color = if (isSelected) Color(0xFF55F2D2) else NuxColors.CardBorder,
                                         shape = RoundedCornerShape(6.dp)
                                     )
                                     .clickable {
@@ -2817,7 +2817,7 @@ fun SettingsScreen(
                                                     Toast.makeText(context, "Renderer changed to: ${rendererItem.displayName}", Toast.LENGTH_SHORT).show()
                                                 },
                                                 colors = RadioButtonDefaults.colors(
-                                                    selectedColor = Color(0xFF278BFF),
+                                                    selectedColor = Color(0xFF00BFA5),
                                                     unselectedColor = NuxColors.CardBorder
                                                 ),
                                                 modifier = Modifier.size(18.dp)
@@ -2827,7 +2827,7 @@ fun SettingsScreen(
                                                 text = rendererItem.displayName,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 11.sp,
-                                                color = if (isSelected) Color(0xFF50D7FF) else Color.White
+                                                color = if (isSelected) Color(0xFF55F2D2) else Color.White
                                             )
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2837,7 +2837,7 @@ fun SettingsScreen(
                                                         .size(22.dp)
                                                         .clip(RoundedCornerShape(4.dp))
                                                         .background(NuxColors.SurfaceElevated)
-                                                        .border(1.dp, Color(0xFF50D7FF).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                                                        .border(1.dp, Color(0xFF55F2D2).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                                                         .clickable {
                                                             selectedConfigRenderer = rendererItem
                                                             showRendererDialog = false
@@ -2848,7 +2848,7 @@ fun SettingsScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.Settings,
                                                         contentDescription = "Configure ${rendererItem.displayName}",
-                                                        tint = Color(0xFF50D7FF),
+                                                        tint = Color(0xFF55F2D2),
                                                         modifier = Modifier.size(13.dp)
                                                     )
                                                 }
@@ -2857,7 +2857,7 @@ fun SettingsScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .background(
-                                                        if (isSelected) Color(0xFF278BFF) else NuxColors.SurfaceElevated,
+                                                        if (isSelected) Color(0xFF00BFA5) else NuxColors.SurfaceElevated,
                                                         RoundedCornerShape(4.dp)
                                                     )
                                                     .border(1.dp, NuxColors.CardBorder, RoundedCornerShape(4.dp))
@@ -2885,7 +2885,7 @@ fun SettingsScreen(
                                         text = "Compatibility: ${rendererItem.compatibility}",
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF50D7FF),
+                                        color = Color(0xFF55F2D2),
                                         modifier = Modifier.padding(start = 24.dp)
                                     )
                                 }

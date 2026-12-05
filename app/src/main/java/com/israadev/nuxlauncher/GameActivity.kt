@@ -1725,7 +1725,7 @@ fun GameScreen(
                     .padding(16.dp)
                     .width(if (isConsoleExpanded) 420.dp else 300.dp)
                     .background(Color(0xF2090D14), RoundedCornerShape(12.dp))
-                    .border(1.5.dp, Color(0x3834D399), RoundedCornerShape(12.dp))
+                    .border(1.5.dp, Color(0x5534D399), RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
                 Row(
@@ -1857,7 +1857,7 @@ fun GameScreen(
                                     )
                                     .border(
                                         1.5.dp,
-                                        if (isPinned) Color(0xFF38BDF8) else Color(0x3834D399),
+                                        if (isPinned) Color(0xFF38BDF8) else Color(0x5534D399),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .clickable {
@@ -1912,12 +1912,12 @@ fun GameScreen(
                                     .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                     .alpha(btn.opacity)
                                     .background(
-                                        if (active) Color(0xCC10B981) else Color(0x730A0E17),
+                                        if (active) Color(0xCC10B981) else Color(0x300A0E17),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .border(
                                         1.5.dp,
-                                        if (active) Color(0xFF34D399) else Color(0x3834D399),
+                                        if (active) Color(0xFF34D399) else Color(0x5534D399),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .clickable { isKeyboardRequested = !isKeyboardRequested },
@@ -1939,8 +1939,8 @@ fun GameScreen(
                             modifier = buttonModifier
                                 .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                 .alpha(btn.opacity)
-                                .background(Color(0x730A0E17), RoundedCornerShape(btn.cornerRadiusDp.dp))
-                                .border(1.5.dp, Color(0x3834D399), RoundedCornerShape(btn.cornerRadiusDp.dp))
+                                .background(Color(0x300A0E17), RoundedCornerShape(btn.cornerRadiusDp.dp))
+                                .border(1.5.dp, Color(0x5534D399), RoundedCornerShape(btn.cornerRadiusDp.dp))
                                 .clickable { isControlVisible = !isControlVisible },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1983,7 +1983,7 @@ fun GameScreen(
                                     .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                     .alpha(btn.opacity)
                                     .background(
-                                        if (isRec) Color(0xCCEF4444) else Color(0x730A0E17),
+                                        if (isRec) Color(0xCCEF4444) else Color(0x300A0E17),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .border(
@@ -2040,35 +2040,8 @@ fun GameScreen(
             }
         }
 
-        // Direct-touch Minecraft hotbar: each slot sends its matching number key.
-        if (isControlVisible) {
-            val hotbarWidthDp = 9 * 34 + 8 * 3
-            val hotbarX = with(density) { (screenWidth / 2f).toDp() } - (hotbarWidthDp / 2).dp
-            val hotbarY = with(density) { screenHeight.toDp() } - 54.dp
-            Row(
-                modifier = Modifier.offset(x = hotbarX, y = hotbarY)
-                    .background(Color(0x99070B12), RoundedCornerShape(7.dp))
-                    .border(1.dp, Color(0x8034D399), RoundedCornerShape(7.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                (1..9).forEach { slot ->
-                    Box(
-                        modifier = Modifier.size(width = 34.dp, height = 34.dp)
-                            .background(Color(0xB31B2430), RoundedCornerShape(4.dp))
-                            .border(1.dp, Color(0x6634D399), RoundedCornerShape(4.dp))
-                            .clickable {
-                                val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot - 1
-                                CallbackBridge.sendKeyPress(key, true)
-                                CallbackBridge.sendKeyPress(key, false)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = slot.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
+        // No fixed hotbar overlay: it intercepted touches and was misaligned on different aspect ratios.
+        // Use the movable/resizable SCROLL UP and SCROLL DOWN gesture controls instead.
 
         // Exit Confirmation Dialog
         if (showExitConfirmDialog) {
@@ -2307,6 +2280,36 @@ fun CustomVirtualButton(
         }
     }
 
+    if (button.isHotbarBar) {
+        Box(
+            modifier = modifier
+                .size(width = button.widthDp.dp, height = button.heightDp.dp)
+                .alpha(button.opacity)
+                .background(Color(0x1834D399), RoundedCornerShape(button.cornerRadiusDp.dp))
+                .border(1.dp, Color(0x5534D399), RoundedCornerShape(button.cornerRadiusDp.dp))
+                .pointerInput(button.id, button.widthDp) {
+                    detectTapGestures(
+                        onPress = {
+                            val slot = ((it.x / size.width.coerceAtLeast(1)) * 9).toInt().coerceIn(0, 8) + 1
+                            val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot - 1
+                            CallbackBridge.sendKeyPress(key, true)
+                            try { tryAwaitRelease() } finally {
+                                CallbackBridge.sendKeyPress(key, false)
+                            }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                repeat(8) {
+                    Box(Modifier.fillMaxHeight().width(1.dp).background(Color(0x2234D399)))
+                }
+            }
+        }
+        return
+    }
+
     if (button.isScroll) {
         val density = LocalDensity.current
         val thresholdPx = with(density) { 14.dp.toPx() }
@@ -2317,12 +2320,12 @@ fun CustomVirtualButton(
                 .size(width = button.widthDp.dp, height = button.heightDp.dp)
                 .alpha(button.opacity)
                 .background(
-                    if (isPressed) Color(0xCC10B981) else Color(0x730A0E17),
+                    if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
                     RoundedCornerShape(button.cornerRadiusDp.dp)
                 )
                 .border(
                     1.5.dp,
-                    if (isPressed) Color(0xFF34D399) else Color(0x3834D399),
+                    if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
                     RoundedCornerShape(button.cornerRadiusDp.dp)
                 )
                 .pointerInput(button.id) {
@@ -2406,10 +2409,13 @@ fun CustomVirtualButton(
     }
 
     fun sendPress(down: Boolean) {
-        if (button.isMouseButton) {
-            CallbackBridge.putMouseEvent(button.mouseButton, down)
-        } else {
-            CallbackBridge.sendKeyPress(button.keyCode, down)
+        when {
+            button.hotbarSlot != null -> {
+                val slotKey = LwjglGlfwKeycode.GLFW_KEY_1 + (button.hotbarSlot - 1).coerceIn(0, 8)
+                CallbackBridge.sendKeyPress(slotKey, down)
+            }
+            button.isMouseButton -> CallbackBridge.putMouseEvent(button.mouseButton, down)
+            else -> CallbackBridge.sendKeyPress(button.keyCode, down)
         }
     }
 
@@ -2418,12 +2424,15 @@ fun CustomVirtualButton(
             .size(width = button.widthDp.dp, height = button.heightDp.dp)
             .alpha(button.opacity)
             .background(
-                if (isPressed) Color(0xCC10B981) else Color(0x730A0E17),
+                if (button.hotbarSlot != null) {
+                    if (isPressed) Color(0x5534D399) else Color(0x1834D399)
+                } else if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .border(
-                1.5.dp,
-                if (isPressed) Color(0xFF34D399) else Color(0x3834D399),
+                1.dp,
+                if (button.hotbarSlot != null) Color(0x4434D399)
+                else if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .pointerInput(button.id, button.isToggle, button.isMacro, button.macroType, button.macroCommand, button.macroComboKey, button.macroComboKeys, button.macroTurboIntervalMs) {
@@ -2574,7 +2583,7 @@ fun CustomVirtualButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(
+        if (button.hotbarSlot == null) Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
