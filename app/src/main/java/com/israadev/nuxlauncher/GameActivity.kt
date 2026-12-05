@@ -1857,7 +1857,7 @@ fun GameScreen(
                                     )
                                     .border(
                                         1.5.dp,
-                                        if (isPinned) Color(0xFF38BDF8) else Color(0x3834D399),
+                                        if (isPinned) Color(0xFF38BDF8) else Color(0x5534D399),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .clickable {
@@ -1912,7 +1912,7 @@ fun GameScreen(
                                     .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                     .alpha(btn.opacity)
                                     .background(
-                                        if (active) Color(0xCC10B981) else Color(0x730A0E17),
+                                        if (active) Color(0xCC10B981) else Color(0x300A0E17),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .border(
@@ -2040,24 +2040,8 @@ fun GameScreen(
             }
         }
 
-        // Invisible hit targets aligned over Minecraft's native 1-9 hotbar.
-        // No visual buttons are drawn; taps are translated to the matching number key.
-        if (isControlVisible && !isKeyboardRequested && gameCursorMode == CURSOR_DISABLED) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.44f)
-                    .fillMaxHeight(0.11f)
-                    .pointerInput(screenWidth, screenHeight) {
-                        detectTapGestures { tap ->
-                            val slot = (tap.x / size.width * 9f).toInt().coerceIn(0, 8)
-                            val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot
-                            CallbackBridge.sendKeyPress(key, true)
-                            CallbackBridge.sendKeyPress(key, false)
-                        }
-                    }
-            )
-        }
+        // No fixed hotbar overlay: it intercepted touches and was misaligned on different aspect ratios.
+        // Use the movable/resizable SCROLL UP and SCROLL DOWN gesture controls instead.
 
         // Exit Confirmation Dialog
         if (showExitConfirmDialog) {
