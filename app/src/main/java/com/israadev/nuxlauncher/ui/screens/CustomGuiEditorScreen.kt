@@ -871,7 +871,7 @@ fun CustomGuiEditorScreen(
                                 onValueChange = { newW ->
                                     buttonsList = buttonsList.map { if (it.id == selectedButton.id) it.copy(widthDp = newW.roundToInt()) else it }
                                 },
-                                valueRange = 24f..160f,
+                                valueRange = 24f..350f,
                                 colors = SliderDefaults.colors(
                                     thumbColor = Color(0xFF50D7FF),
                                     activeTrackColor = Color(0xFF50D7FF),
