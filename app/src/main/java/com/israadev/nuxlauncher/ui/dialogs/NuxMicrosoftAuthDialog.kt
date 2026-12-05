@@ -171,14 +171,14 @@ fun NuxMicrosoftAuthDialog(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .background(Color(0xFF0078D4).copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-                            .border(1.dp, Color(0xFF0078D4).copy(alpha = 0.4f), RoundedCornerShape(8.dp)),
+                            .background(Color(0xFF087F6B).copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF087F6B).copy(alpha = 0.4f), RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Language,
                             contentDescription = "Microsoft",
-                            tint = Color(0xFF0078D4),
+                            tint = Color(0xFF087F6B),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -208,7 +208,7 @@ fun NuxMicrosoftAuthDialog(
                     Row(
                         modifier = Modifier
                             .background(NuxColors.SurfaceInput, RoundedCornerShape(8.dp))
-                            .border(1.dp, Color(0xFF0078D4).copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color(0xFF087F6B).copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                             .clickable {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("Microsoft User Code", deviceCode.userCode))
@@ -226,7 +226,7 @@ fun NuxMicrosoftAuthDialog(
                         )
                         Text(
                             text = deviceCode.userCode,
-                            color = Color(0xFF0078D4),
+                            color = Color(0xFF087F6B),
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Black
@@ -234,7 +234,7 @@ fun NuxMicrosoftAuthDialog(
                         Icon(
                             imageVector = Icons.Outlined.ContentCopy,
                             contentDescription = "Copy Code",
-                            tint = Color(0xFF0078D4),
+                            tint = Color(0xFF087F6B),
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -290,7 +290,7 @@ fun NuxMicrosoftAuthDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp),
-                    color = Color(0xFF0078D4),
+                    color = Color(0xFF087F6B),
                     trackColor = NuxColors.SurfaceInput
                 )
             }
@@ -350,7 +350,7 @@ fun NuxMicrosoftAuthDialog(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(13.dp),
-                    color = Color(0xFF0078D4),
+                    color = Color(0xFF087F6B),
                     strokeWidth = 1.8.dp
                 )
 
