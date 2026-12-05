@@ -1725,7 +1725,7 @@ fun GameScreen(
                     .padding(16.dp)
                     .width(if (isConsoleExpanded) 420.dp else 300.dp)
                     .background(Color(0xF2090D14), RoundedCornerShape(12.dp))
-                    .border(1.5.dp, Color(0x3834D399), RoundedCornerShape(12.dp))
+                    .border(1.5.dp, Color(0x5534D399), RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
                 Row(
@@ -1917,7 +1917,7 @@ fun GameScreen(
                                     )
                                     .border(
                                         1.5.dp,
-                                        if (active) Color(0xFF34D399) else Color(0x3834D399),
+                                        if (active) Color(0xFF34D399) else Color(0x5534D399),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .clickable { isKeyboardRequested = !isKeyboardRequested },
@@ -1939,8 +1939,8 @@ fun GameScreen(
                             modifier = buttonModifier
                                 .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                 .alpha(btn.opacity)
-                                .background(Color(0x730A0E17), RoundedCornerShape(btn.cornerRadiusDp.dp))
-                                .border(1.5.dp, Color(0x3834D399), RoundedCornerShape(btn.cornerRadiusDp.dp))
+                                .background(Color(0x300A0E17), RoundedCornerShape(btn.cornerRadiusDp.dp))
+                                .border(1.5.dp, Color(0x5534D399), RoundedCornerShape(btn.cornerRadiusDp.dp))
                                 .clickable { isControlVisible = !isControlVisible },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1983,7 +1983,7 @@ fun GameScreen(
                                     .size(width = btn.widthDp.dp, height = btn.heightDp.dp)
                                     .alpha(btn.opacity)
                                     .background(
-                                        if (isRec) Color(0xCCEF4444) else Color(0x730A0E17),
+                                        if (isRec) Color(0xCCEF4444) else Color(0x300A0E17),
                                         RoundedCornerShape(btn.cornerRadiusDp.dp)
                                     )
                                     .border(
@@ -2290,12 +2290,12 @@ fun CustomVirtualButton(
                 .size(width = button.widthDp.dp, height = button.heightDp.dp)
                 .alpha(button.opacity)
                 .background(
-                    if (isPressed) Color(0xCC10B981) else Color(0x730A0E17),
+                    if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
                     RoundedCornerShape(button.cornerRadiusDp.dp)
                 )
                 .border(
                     1.5.dp,
-                    if (isPressed) Color(0xFF34D399) else Color(0x3834D399),
+                    if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
                     RoundedCornerShape(button.cornerRadiusDp.dp)
                 )
                 .pointerInput(button.id) {
@@ -2391,12 +2391,12 @@ fun CustomVirtualButton(
             .size(width = button.widthDp.dp, height = button.heightDp.dp)
             .alpha(button.opacity)
             .background(
-                if (isPressed) Color(0xCC10B981) else Color(0x730A0E17),
+                if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .border(
                 1.5.dp,
-                if (isPressed) Color(0xFF34D399) else Color(0x3834D399),
+                if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .pointerInput(button.id, button.isToggle, button.isMacro, button.macroType, button.macroCommand, button.macroComboKey, button.macroComboKeys, button.macroTurboIntervalMs) {
