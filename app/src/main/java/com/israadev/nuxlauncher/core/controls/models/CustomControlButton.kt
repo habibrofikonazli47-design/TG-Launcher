@@ -11,6 +11,7 @@ data class CustomControlButton(
     val name: String = "BTN",
     val keyCode: Int = LwjglGlfwKeycode.GLFW_KEY_SPACE,
     val isMouseButton: Boolean = false,
+    val hotbarSlot: Int? = null,
     val mouseButton: Int = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT,
     val xPercent: Float = 50f, // 0f - 100f
     val yPercent: Float = 50f, // 0f - 100f
