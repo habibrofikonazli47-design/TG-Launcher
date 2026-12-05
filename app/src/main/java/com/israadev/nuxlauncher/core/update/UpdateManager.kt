@@ -65,11 +65,11 @@ object UpdateManager {
                 val feedMinimum = root.get("minimum_supported_version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
                 var adminMinimum = "1.0.0"
                 if (adminUpdates?.optBoolean("forceUpdate", false) == true) {
-                    val candidate = adminUpdates.optString("minimumSupportedVersion", "1.0.0").trim().removePrefix("v")
+                    val candidate = adminUpdates?.optString("minimumSupportedVersion", "1.0.0") ?: "1.0.0".trim().removePrefix("v")
                     if (compareVersions(candidate, adminMinimum) > 0) adminMinimum = candidate
                 }
                 if (adminGeneral?.optBoolean("forceUpdate", false) == true) {
-                    val candidate = adminGeneral.optString("minimumAppVersion", "1.0.0").trim().removePrefix("v")
+                    val candidate = adminGeneral?.optString("minimumAppVersion", "1.0.0") ?: "1.0.0".trim().removePrefix("v")
                     if (compareVersions(candidate, adminMinimum) > 0) adminMinimum = candidate
                 }
                 val force = feedForce || adminForce
