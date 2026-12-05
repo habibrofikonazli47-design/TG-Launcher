@@ -264,7 +264,7 @@ fun DashboardScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF070B14))
+                .background(Color(0xFF090A0D))
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
