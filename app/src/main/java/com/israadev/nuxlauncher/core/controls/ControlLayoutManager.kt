@@ -29,17 +29,16 @@ object ControlLayoutManager {
                 val type = object : TypeToken<List<CustomControlButton>>() {}.type
                 val loaded: List<CustomControlButton>? = gson.fromJson(json, type)
                 if (!loaded.isNullOrEmpty()) {
-                    val existingSlots = loaded.mapNotNull { it.hotbarSlot }.toSet()
-                    val missingSlots = (1..9).filterNot { it in existingSlots }.map { slot ->
-                        CustomControlButton(
-                            id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
-                            xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
-                            widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
-                        )
-                    }
-                    val migrated = loaded + missingSlots
+                    val oldSlots = loaded.filter { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") }
+                    val withoutOldSlots = loaded.filterNot { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") || it.isHotbarBar }
+                    val combinedBar = CustomControlButton(
+                        id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
+                        xPercent = 50f, yPercent = 95f,
+                        widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
+                    )
+                    val migrated = withoutOldSlots + combinedBar
                     _buttons.value = migrated
-                    if (missingSlots.isNotEmpty()) save(context, migrated)
+                    if (oldSlots.isNotEmpty() || loaded.none { it.isHotbarBar }) save(context, migrated)
                     return
                 }
             } catch (e: Exception) {
@@ -320,13 +319,11 @@ object ControlLayoutManager {
                 opacity = 0.85f,
                 cornerRadiusDp = 10
             ),
-            *((1..9).map { slot ->
-                CustomControlButton(
-                    id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
-                    xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
-                    widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
-                )
-            }).toTypedArray()
+            CustomControlButton(
+                id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
+                xPercent = 50f, yPercent = 95f,
+                widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
+            )
         )
     }
 
