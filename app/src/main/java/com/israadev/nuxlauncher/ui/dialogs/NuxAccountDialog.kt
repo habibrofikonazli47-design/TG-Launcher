@@ -169,7 +169,7 @@ fun NuxAccountDialog(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             val (bText, bBg, bColor) = when (acc.safeAccountType) {
-                                                "microsoft" -> Triple("MS", Color(0xFF0078D4).copy(alpha = 0.15f), Color(0xFF0078D4))
+                                                "microsoft" -> Triple("MS", Color(0xFF087F6B).copy(alpha = 0.15f), Color(0xFF087F6B))
                                                 "elyby" -> Triple("ELY", Color(0xFF8E24AA).copy(alpha = 0.15f), Color(0xFF8E24AA))
                                                 else -> Triple("OFF", NuxColors.LightGreen, NuxColors.ForestGreen)
                                             }

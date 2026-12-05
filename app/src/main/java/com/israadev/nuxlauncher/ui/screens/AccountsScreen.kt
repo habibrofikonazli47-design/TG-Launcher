@@ -103,9 +103,9 @@ fun AccountsScreen(
     // Active Account Signature Colors
     val activeType = currentAccount?.safeAccountType ?: "offline"
     val (activeTypeLabel, activeAccentColor, activeContainerBg) = when (activeType) {
-        "microsoft" -> Triple("MICROSOFT", Color(0xFF0078D4), Color(0x260078D4))
+        "microsoft" -> Triple("MICROSOFT", Color(0xFF087F6B), Color(0x2600BFA5))
         "elyby" -> Triple("ELY.BY", Color(0xFFA855F7), Color(0x26A855F7))
-        else -> Triple("OFFLINE", Color(0xFF278BFF), Color(0x26278BFF))
+        else -> Triple("OFFLINE", Color(0xFF00BFA5), Color(0x2600BFA5))
     }
 
     Column(
@@ -141,7 +141,7 @@ fun AccountsScreen(
                         Icon(
                             imageVector = Icons.Outlined.ArrowBack,
                             contentDescription = tr("common.back"),
-                            tint = Color(0xFF278BFF),
+                            tint = Color(0xFF00BFA5),
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -171,8 +171,8 @@ fun AccountsScreen(
                 modifier = Modifier
                     .height(26.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF278BFF).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                    .border(1.dp, Color(0xFF278BFF).copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                    .background(Color(0xFF00BFA5).copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                    .border(1.dp, Color(0xFF00BFA5).copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                     .clickable {
                         val maxSavedAccounts = launcherUser?.limits?.get("accounts") ?: if (launcherUser?.isActivated == true) -1 else 2
                         if (maxSavedAccounts >= 0 && accounts.size >= maxSavedAccounts) {
@@ -188,7 +188,7 @@ fun AccountsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = tr("accounts.btn_add_account"),
-                        color = Color(0xFF278BFF),
+                        color = Color(0xFF00BFA5),
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.5.sp,
                         letterSpacing = 0.5.sp
@@ -240,11 +240,11 @@ fun AccountsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(5.dp)
-                                        .background(Color(0xFF278BFF), CircleShape)
+                                        .background(Color(0xFF00BFA5), CircleShape)
                                 )
                                 Text(
                                     text = tr("accounts.active_profile"),
-                                    color = Color(0xFF278BFF),
+                                    color = Color(0xFF00BFA5),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp
@@ -424,9 +424,9 @@ fun AccountsScreen(
                                 val isCurrent = acc.id == currentAccount?.id || (acc.username == currentAccount?.username && acc.safeAccountType == currentAccount?.safeAccountType)
 
                                 val (badgeTxt, badgeBg, badgeColor) = when (acc.safeAccountType) {
-                                    "microsoft" -> Triple("MS", Color(0x260078D4), Color(0xFF0078D4))
+                                    "microsoft" -> Triple("MS", Color(0x2600BFA5), Color(0xFF087F6B))
                                     "elyby" -> Triple("ELY", Color(0x26A855F7), Color(0xFFA855F7))
-                                    else -> Triple("OFF", Color(0x26278BFF), Color(0xFF278BFF))
+                                    else -> Triple("OFF", Color(0x2600BFA5), Color(0xFF00BFA5))
                                 }
 
                                 val itemShape = RoundedCornerShape(10.dp)
@@ -436,12 +436,12 @@ fun AccountsScreen(
                                         .fillMaxWidth()
                                         .clip(itemShape)
                                         .background(
-                                            if (isCurrent) Color(0xFF278BFF).copy(alpha = 0.22f) else Color(0x73141822),
+                                            if (isCurrent) Color(0xFF00BFA5).copy(alpha = 0.22f) else Color(0x73141822),
                                             itemShape
                                         )
                                         .border(
                                             width = 1.dp,
-                                            color = if (isCurrent) Color(0xFF278BFF).copy(alpha = 0.55f) else Color(0x26FFFFFF),
+                                            color = if (isCurrent) Color(0xFF00BFA5).copy(alpha = 0.55f) else Color(0x26FFFFFF),
                                             shape = itemShape
                                         )
                                         .clickable {
@@ -506,7 +506,7 @@ fun AccountsScreen(
                                             val shortUuid = if (acc.uuid.length > 10) "${acc.uuid.take(6)}...${acc.uuid.takeLast(4)}" else acc.uuid
                                             Text(
                                                 text = shortUuid,
-                                                color = if (isCurrent) Color(0xFF278BFF).copy(alpha = 0.85f) else Color(0xFF71717A),
+                                                color = if (isCurrent) Color(0xFF00BFA5).copy(alpha = 0.85f) else Color(0xFF71717A),
                                                 fontSize = 9.sp,
                                                 fontFamily = FontFamily.Monospace
                                             )
@@ -522,7 +522,7 @@ fun AccountsScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .size(20.dp)
-                                                    .background(Color(0xFF278BFF), CircleShape),
+                                                    .background(Color(0xFF00BFA5), CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
@@ -846,7 +846,7 @@ private fun AddAccountModal(
                     badge = "Free",
                     description = "Play offline without login",
                     isSelected = selectedTab == "offline",
-                    accentColor = Color(0xFF278BFF),
+                    accentColor = Color(0xFF00BFA5),
                     icon = Icons.Outlined.Person,
                     modifier = Modifier.weight(1f),
                     onClick = { selectedTab = "offline" }
@@ -860,7 +860,7 @@ private fun AddAccountModal(
                     badge = "Official",
                     description = "Official Mojang account",
                     isSelected = selectedTab == "microsoft",
-                    accentColor = Color(0xFF0078D4),
+                    accentColor = Color(0xFF087F6B),
                     icon = Icons.Outlined.Language,
                     modifier = Modifier.weight(1f),
                     onClick = { selectedTab = "microsoft" }
@@ -900,7 +900,7 @@ private fun AddAccountModal(
                             modifier = Modifier
                                 .size(46.dp)
                                 .background(NuxColors.SurfaceInput, RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFF278BFF).copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
+                                .border(1.dp, Color(0xFF00BFA5).copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (offlineName.trim().isNotBlank()) {
@@ -917,7 +917,7 @@ private fun AddAccountModal(
                                 Icon(
                                     imageVector = Icons.Outlined.Person,
                                     contentDescription = null,
-                                    tint = Color(0xFF278BFF),
+                                    tint = Color(0xFF00BFA5),
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -953,7 +953,7 @@ private fun AddAccountModal(
                                 )
                                 onAccountAdded(newAcc)
                             },
-                            backgroundColor = Color(0xFF278BFF),
+                            backgroundColor = Color(0xFF00BFA5),
                             contentColor = Color.White,
                             enabled = offlineName.trim().isNotBlank(),
                             cornerRadius = NuxSizes.CornerRadiusSmall,
@@ -988,7 +988,7 @@ private fun AddAccountModal(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Microsoft / Xbox Live Authorization",
-                                color = Color(0xFF0078D4),
+                                color = Color(0xFF087F6B),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -1028,7 +1028,7 @@ private fun AddAccountModal(
                                     )
                                 }
                             },
-                            backgroundColor = Color(0xFF0078D4),
+                            backgroundColor = Color(0xFF087F6B),
                             contentColor = Color.White,
                             enabled = !isMsLoading,
                             cornerRadius = NuxSizes.CornerRadiusSmall,

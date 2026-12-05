@@ -5,32 +5,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/**
- * TG Launcher Dark Obsidian Cyber-Glass Color Palette
- * Direct match with Windows launcher and Keystore
- */
+/** Shared visual system based on the supplied TG Launcher dashboard reference. */
 object NuxColors {
-    // TG Electric Blue and Cyan Palette
-    val ForestGreen = Color(0xFF278BFF) // TG electric blue primary
-    val MintGreen = Color(0xFF50D7FF)   // Ice-blue neon accent
-    val SageGreen = Color(0xFF1457A6)   // Deep electric blue
-    val SoftLime = Color(0xFF10243D)    // Deep blue tint container
-    val LightGreen = Color(0x26278BFF)  // Blue glow container
+    // Emerald / teal accent used consistently across every launcher surface.
+    val ForestGreen = Color(0xFF00BFA5)
+    val MintGreen = Color(0xFF55F2D2)
+    val SageGreen = Color(0xFF087F6B)
+    val SoftLime = Color(0xFF102B2A)
+    val LightGreen = Color(0x2600BFA5)
 
-    // Dark Obsidian Neutrals (Frosted Glass Translucent)
-    val Background = Color(0xFF09090B)  // Deep Obsidian background (#09090b)
-    val SurfaceWhite = Color(0x9912141C)// Obsidian Glass surface (60% frosted)
-    val SurfaceElevated = Color(0xB3161A24) // Elevated card surface (70% frosted)
-    val SurfaceInput = Color(0x8C0D0F16) // Dark input surface (55% frosted)
-    val DarkGray = Color(0xFFF4F4F5)    // High-contrast text (#F4F4F5)
-    val GrayNeutral = Color(0xFFA1A1AA) // Zinc-400 Muted text & subtitles
-    val LightGray = Color(0x26FFFFFF)   // Hairline dividers (15% white)
-    val CardBorder = Color(0x33FFFFFF)  // Hairline borders (20% white)
-    val ErrorRed = Color(0xFFF43F5E)    // Rose error (#f43f5e)
-    val Amber = Color(0xFFF59E0B)       // Amber warning (#f59e0b)
-    val TextPrimary = Color(0xFFFFFFFF) // Pure white text
+    // Charcoal-black panels and restrained borders from the reference image.
+    val Background = Color(0xFF090A0D)
+    val SurfaceWhite = Color(0xFF15171D)
+    val SurfaceElevated = Color(0xFF1B1E26)
+    val SurfaceInput = Color(0xFF101216)
+    val DarkGray = Color(0xFFF4F5F7)
+    val GrayNeutral = Color(0xFFA1A6B0)
+    val LightGray = Color(0x26FFFFFF)
+    val CardBorder = Color(0x263B414B)
+    val ErrorRed = Color(0xFFF05261)
+    val Amber = Color(0xFFF0B44D)
+    val TextPrimary = Color(0xFFFFFFFF)
 
-    // Legacy aliases for backward compatibility
+    // Legacy aliases retained so existing feature logic and screens keep compiling.
     val Mint = SoftLime
     val MintDark = MintGreen
     val ForestDark = DarkGray
@@ -40,17 +37,17 @@ object NuxColors {
     val Coral = ErrorRed
     val TextMuted = GrayNeutral
     val SuccessGreen = ForestGreen
-    val SkyBlue = Color(0xFF38BDF8)
-    val NeonBlue = Color(0xFF278BFF)
-    val IceBlue = Color(0xFF45D6FF)
+    val SkyBlue = MintGreen
+    val NeonBlue = ForestGreen
+    val IceBlue = MintGreen
     val PremiumGold = Color(0xFFFFB020)
 }
 
 object NuxSizes {
     val BorderWidth = 1.dp
-    val CornerRadius = 18.dp
-    val CornerRadiusLarge = 22.dp
-    val CornerRadiusSmall = 12.dp
+    val CornerRadius = 16.dp
+    val CornerRadiusLarge = 20.dp
+    val CornerRadiusSmall = 10.dp
     val ShadowOffset = 0.dp
     val BorderDefault = BorderStroke(BorderWidth, NuxColors.CardBorder)
     val ShapeDefault = RoundedCornerShape(CornerRadius)
