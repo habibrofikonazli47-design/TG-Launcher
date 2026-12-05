@@ -2040,34 +2040,23 @@ fun GameScreen(
             }
         }
 
-        // Direct-touch Minecraft hotbar: each slot sends its matching number key.
-        if (isControlVisible) {
-            val hotbarWidthDp = 9 * 34 + 8 * 3
-            val hotbarX = with(density) { (screenWidth / 2f).toDp() } - (hotbarWidthDp / 2).dp
-            val hotbarY = with(density) { screenHeight.toDp() } - 54.dp
-            Row(
-                modifier = Modifier.offset(x = hotbarX, y = hotbarY)
-                    .background(Color(0x99070B12), RoundedCornerShape(7.dp))
-                    .border(1.dp, Color(0x8034D399), RoundedCornerShape(7.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                (1..9).forEach { slot ->
-                    Box(
-                        modifier = Modifier.size(width = 34.dp, height = 34.dp)
-                            .background(Color(0xB31B2430), RoundedCornerShape(4.dp))
-                            .border(1.dp, Color(0x6634D399), RoundedCornerShape(4.dp))
-                            .clickable {
-                                val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot - 1
-                                CallbackBridge.sendKeyPress(key, true)
-                                CallbackBridge.sendKeyPress(key, false)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = slot.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        // Invisible hit targets over the native Minecraft hotbar.
+        // No numbered overlay is drawn; taps still select slots 1-9.
+        if (isControlVisible && !isKeyboardRequested && gameCursorMode == CURSOR_DISABLED) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.44f)
+                    .fillMaxHeight(0.11f)
+                    .pointerInput(screenWidth, screenHeight) {
+                        detectTapGestures { tap ->
+                            val slot = (tap.x / size.width * 9f).toInt().coerceIn(0, 8)
+                            val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot
+                            CallbackBridge.sendKeyPress(key, true)
+                            CallbackBridge.sendKeyPress(key, false)
+                        }
                     }
-                }
-            }
+            )
         }
 
         // Exit Confirmation Dialog
