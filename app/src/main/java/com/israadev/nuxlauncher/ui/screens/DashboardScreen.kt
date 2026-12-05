@@ -666,7 +666,7 @@ fun DashboardScreen() {
                                                 imgBtnShape
                                             )
                                             .clickable {
-                                                val hasCustomHero = currentLauncherUser?.features?.contains("custom_video_hero") == true
+                                                val hasCustomHero = (currentLauncherUser?.isActivated == true || currentLauncherUser?.features?.contains("custom_video_hero") == true)
                                                 if (hasCustomHero) {
                                                     videoPickerLauncher.launch("video/*")
                                                 } else {
