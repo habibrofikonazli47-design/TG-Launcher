@@ -12,6 +12,8 @@ data class CustomControlButton(
     val keyCode: Int = LwjglGlfwKeycode.GLFW_KEY_SPACE,
     val isMouseButton: Boolean = false,
     val hotbarSlot: Int? = null,
+    /** One combined, resizable touch strip that selects native hotbar slots 1..9. */
+    val isHotbarBar: Boolean = false,
     val mouseButton: Int = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT,
     val xPercent: Float = 50f, // 0f - 100f
     val yPercent: Float = 50f, // 0f - 100f
