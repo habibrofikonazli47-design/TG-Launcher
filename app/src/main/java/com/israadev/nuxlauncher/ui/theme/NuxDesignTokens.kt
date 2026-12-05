@@ -11,11 +11,11 @@ import androidx.compose.ui.unit.dp
  */
 object NuxColors {
     // TG Electric Blue and Cyan Palette
-    val ForestGreen = Color(0xFF278BFF) // TG electric blue primary
-    val MintGreen = Color(0xFF50D7FF)   // Ice-blue neon accent
-    val SageGreen = Color(0xFF1457A6)   // Deep electric blue
-    val SoftLime = Color(0xFF10243D)    // Deep blue tint container
-    val LightGreen = Color(0x26278BFF)  // Blue glow container
+    val ForestGreen = Color(0xFF00BFA5) // TG electric blue primary
+    val MintGreen = Color(0xFF55F2D2)   // Ice-blue neon accent
+    val SageGreen = Color(0xFF087F6B)   // Deep electric blue
+    val SoftLime = Color(0xFF102B2A)    // Deep blue tint container
+    val LightGreen = Color(0x2600BFA5)  // Blue glow container
 
     // Dark Obsidian Neutrals (Frosted Glass Translucent)
     val Background = Color(0xFF09090B)  // Deep Obsidian background (#09090b)
@@ -40,9 +40,9 @@ object NuxColors {
     val Coral = ErrorRed
     val TextMuted = GrayNeutral
     val SuccessGreen = ForestGreen
-    val SkyBlue = Color(0xFF38BDF8)
-    val NeonBlue = Color(0xFF278BFF)
-    val IceBlue = Color(0xFF45D6FF)
+    val SkyBlue = Color(0xFF55F2D2)
+    val NeonBlue = Color(0xFF00BFA5)
+    val IceBlue = Color(0xFF55F2D2)
     val PremiumGold = Color(0xFFFFB020)
 }
 
