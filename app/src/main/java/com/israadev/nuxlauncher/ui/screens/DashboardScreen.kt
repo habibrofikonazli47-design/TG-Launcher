@@ -264,7 +264,7 @@ fun DashboardScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF070B14))
+                .background(Color(0xFF090A0D))
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
@@ -296,7 +296,7 @@ fun DashboardScreen() {
                 val mainCardShape = RoundedCornerShape((24.dp).resp())
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.66f)
                         .fillMaxHeight()
                         .padding(top = (8.dp).resp(), bottom = (8.dp).resp(), end = (8.dp).resp())
                         .clip(mainCardShape)
@@ -382,7 +382,10 @@ fun DashboardScreen() {
                     } else {
                         // --- CINEMATIC HOME BANNER VIEW (Matching Reference Screenshot) ---
                         Box(
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth()
+                                .align(Alignment.CenterStart)
                         ) {
 
                             // 2. Gradients for Legibility
@@ -460,7 +463,7 @@ fun DashboardScreen() {
                                             Box(
                                                 modifier = Modifier
                                                     .size((22.dp).resp())
-                                                    .background(Color(0xFF278BFF), CircleShape),
+                                                    .background(Color(0xFF00BFA5), CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
@@ -515,7 +518,7 @@ fun DashboardScreen() {
                                                         ) {
                                                             Text(
                                                                 text = acc.username,
-                                                                color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                                color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                                 fontSize = (12.sp).resp()
                                                             )
@@ -523,7 +526,7 @@ fun DashboardScreen() {
                                                                 Icon(
                                                                     imageVector = Icons.Default.Check,
                                                                     contentDescription = "Selected",
-                                                                    tint = Color(0xFF278BFF),
+                                                                    tint = Color(0xFF00BFA5),
                                                                     modifier = Modifier.size((16.dp).resp())
                                                                 )
                                                             }
@@ -543,7 +546,7 @@ fun DashboardScreen() {
                                             text = {
                                                 Text(
                                                     text = tr("dashboard.manage_accounts"),
-                                                    color = Color(0xFF278BFF),
+                                                    color = Color(0xFF00BFA5),
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = (12.sp).resp()
                                                 )
@@ -721,7 +724,7 @@ fun DashboardScreen() {
                                     Box(
                                         modifier = Modifier
                                             .size((44.dp).resp())
-                                            .background(Color(0xFF278BFF), numBoxShape)
+                                            .background(Color(0xFF00BFA5), numBoxShape)
                                             .clip(numBoxShape),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -783,7 +786,7 @@ fun DashboardScreen() {
                                                     // Loader tag using TG electric blue
                                                     Box(
                                                         modifier = Modifier
-                                                            .background(Color(0xFF278BFF), RoundedCornerShape((8.dp).resp()))
+                                                            .background(Color(0xFF00BFA5), RoundedCornerShape((8.dp).resp()))
                                                             .padding(horizontal = (7.dp).resp(), vertical = (2.dp).resp())
                                                     ) {
                                                         Text(
@@ -876,7 +879,7 @@ fun DashboardScreen() {
                                                                 Column(modifier = Modifier.weight(1f)) {
                                                                     Text(
                                                                         text = inst.name,
-                                                                        color = if (isSelected) Color(0xFF50D7FF) else Color.White,
+                                                                        color = if (isSelected) Color(0xFF55F2D2) else Color.White,
                                                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                                         fontSize = (12.sp).resp(),
                                                                         maxLines = 1
@@ -895,7 +898,7 @@ fun DashboardScreen() {
                                                                         Icon(
                                                                             imageVector = Icons.Default.Check,
                                                                             contentDescription = tr("common.selected"),
-                                                                            tint = Color(0xFF278BFF),
+                                                                            tint = Color(0xFF00BFA5),
                                                                             modifier = Modifier.size((16.dp).resp())
                                                                         )
                                                                     }
@@ -939,12 +942,12 @@ fun DashboardScreen() {
                                                         Icon(
                                                             imageVector = Icons.Default.Add,
                                                             contentDescription = tr("common.add"),
-                                                            tint = Color(0xFF278BFF),
+                                                            tint = Color(0xFF00BFA5),
                                                             modifier = Modifier.size((18.dp).resp())
                                                         )
                                                         Text(
                                                             text = tr("dashboard.add_new_instance"),
-                                                            color = Color(0xFF278BFF),
+                                                            color = Color(0xFF00BFA5),
                                                             fontWeight = FontWeight.Bold,
                                                             fontSize = (12.5.sp).resp()
                                                         )
@@ -966,7 +969,7 @@ fun DashboardScreen() {
                                     Row(
                                         modifier = Modifier
                                             .clip(playBtnShape)
-                                            .background(Color(0xFF278BFF), playBtnShape)
+                                            .background(Color(0xFF00BFA5), playBtnShape)
                                             .clickable {
                                                 if (inst == null) {
                                                     handleRequestCreateInstance()
@@ -1061,6 +1064,171 @@ fun DashboardScreen() {
                         }
                     }
                 }
+            // Reference-inspired instance rail: stays separate from the launch action so existing
+            // download, runtime, account and renderer checks continue to use the original flow.
+            if (currentTab == "home") {
+                Column(
+                    modifier = Modifier
+                        .weight(0.34f)
+                        .fillMaxHeight()
+                        .padding(start = (8.dp).resp())
+                        .padding(top = (58.dp).resp(), bottom = (76.dp).resp(), end = (12.dp).resp())
+                        .clip(RoundedCornerShape((20.dp).resp()))
+                        .background(Color(0xE9151B24))
+                        .border(1.dp, Color(0x4455F2D2), RoundedCornerShape((20.dp).resp()))
+                        .padding((12.dp).resp())
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "INSTANCE (${instances.size})",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = (11.sp).resp(),
+                            letterSpacing = (0.6.sp).resp()
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape((10.dp).resp()))
+                                .background(Color(0x2600BFA5))
+                                .border(1.dp, Color(0x6655F2D2), RoundedCornerShape((10.dp).resp()))
+                                .clickable { handleRequestCreateInstance() }
+                                .padding(horizontal = (9.dp).resp(), vertical = (7.dp).resp()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy((4.dp).resp())
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF55F2D2), modifier = Modifier.size((13.dp).resp()))
+                            Text("TAMBAH", color = Color(0xFF55F2D2), fontWeight = FontWeight.Bold, fontSize = (9.sp).resp())
+                        }
+                    }
+                    Spacer(Modifier.height((12.dp).resp()))
+                    // Active instance summary card: clear hierarchy matching the reference rail.
+                    val activeInstance = selectedInstance
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape((14.dp).resp()))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF123A35), Color(0xFF102722), Color(0xFF101923))
+                                )
+                            )
+                            .border(1.dp, Color(0x6655F2D2), RoundedCornerShape((14.dp).resp()))
+                            .padding((11.dp).resp())
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy((5.dp).resp())
+                        ) {
+                            Box(Modifier.size((6.dp).resp()).background(Color(0xFF55F2D2), CircleShape))
+                            Text(
+                                text = if (activeInstance != null) "INSTANCE AKTIF" else "BELUM ADA INSTANCE",
+                                color = Color(0xFF9CEBDD),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (8.sp).resp(),
+                                letterSpacing = (0.7.sp).resp()
+                            )
+                        }
+                        Spacer(Modifier.height((7.dp).resp()))
+                        Text(
+                            text = activeInstance?.name ?: "Buat instance pertama",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = (13.sp).resp(),
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height((3.dp).resp()))
+                        Text(
+                            text = activeInstance?.let { "${it.loader.uppercase()}  •  Minecraft ${it.mcVersion}" }
+                                ?: "Pilih versi Minecraft untuk mulai bermain",
+                            color = Color(0xFFB4C7C4),
+                            fontSize = (8.5.sp).resp(),
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.height((12.dp).resp()))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("DAFTAR INSTANCE", color = Color(0xFFA8B8C4), fontWeight = FontWeight.Bold, fontSize = (8.sp).resp(), letterSpacing = (0.7.sp).resp())
+                        Text("${instances.size} TERPASANG", color = Color(0xFF55F2D2), fontWeight = FontWeight.Bold, fontSize = (7.5.sp).resp())
+                    }
+                    Spacer(Modifier.height((7.dp).resp()))
+                    if (instances.isEmpty()) {
+                        Text(
+                            text = tr("dashboard.no_instances"),
+                            color = Color(0xFFA1A1AA),
+                            fontSize = (10.sp).resp(),
+                            modifier = Modifier.padding((8.dp).resp())
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy((7.dp).resp())
+                        ) {
+                            instances.forEach { inst ->
+                                val isSelected = inst.id == selectedInstance?.id
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape((12.dp).resp()))
+                                        .background(if (isSelected) Color(0x2633D9B5) else Color(0x17FFFFFF))
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) Color(0x9955F2D2) else Color(0x22FFFFFF),
+                                            RoundedCornerShape((12.dp).resp())
+                                        )
+                                        .clickable { InstanceManager.selectInstance(inst) }
+                                        .padding(horizontal = (9.dp).resp(), vertical = (10.dp).resp()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy((6.dp).resp())
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = inst.name,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = (10.5.sp).resp(),
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "${inst.mcVersion}  ${inst.loader.uppercase()}",
+                                            color = Color(0xFF55F2D2),
+                                            fontSize = (8.sp).resp(),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(0xFF00BFA5), modifier = Modifier.size((15.dp).resp()))
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size((25.dp).resp())
+                                            .clip(CircleShape)
+                                            .background(Color(0x22FFFFFF))
+                                            .clickable { instanceToEdit = inst },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Outlined.Settings, contentDescription = "Instance settings", tint = Color(0xFFD4D4D8), modifier = Modifier.size((13.dp).resp()))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height((8.dp).resp()))
+                    Text(
+                        text = "Pilih instance untuk mengubah versi aktif",
+                        color = Color(0xFF8998AD),
+                        fontSize = (8.sp).resp()
+                    )
+                }
+            }
+
             }
 
             // Floating Voice Bar

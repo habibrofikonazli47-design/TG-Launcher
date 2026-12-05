@@ -281,7 +281,7 @@ fun NuxAboutDialog(
                             .clip(RoundedCornerShape(7.dp))
                             .background(
                                 if (isSelected) Brush.horizontalGradient(
-                                    listOf(Color(0xFF1457A6), Color(0xFF278BFF))
+                                    listOf(Color(0xFF1457A6), Color(0xFF00BFA5))
                                 ) else Brush.horizontalGradient(
                                     listOf(Color.Transparent, Color.Transparent)
                                 )
@@ -559,7 +559,7 @@ fun NuxAboutDialog(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .background(Color(0xFF1A2234))
-                                                .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(6.dp))
+                                                .border(1.dp, Color(0x3355F2D2), RoundedCornerShape(6.dp))
                                                 .clickable {
                                                     try {
                                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lib.url)))
@@ -569,12 +569,12 @@ fun NuxAboutDialog(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text("Link", color = Color(0xFF38BDF8), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                                                Text("Link", color = Color(0xFF55F2D2), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
                                                 Spacer(modifier = Modifier.width(2.dp))
                                                 Icon(
                                                     imageVector = Icons.Outlined.OpenInNew,
                                                     contentDescription = "Open Link",
-                                                    tint = Color(0xFF38BDF8),
+                                                    tint = Color(0xFF55F2D2),
                                                     modifier = Modifier.size(10.dp)
                                                 )
                                             }
@@ -636,15 +636,15 @@ fun NuxAboutDialog(
                                     } catch (_: Exception) {}
                                 },
                                 backgroundColor = Color(0xFF141A28),
-                                contentColor = Color(0xFF38BDF8),
-                                borderColor = Color(0x3338BDF8),
+                                contentColor = Color(0xFF55F2D2),
+                                borderColor = Color(0x3355F2D2),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(32.dp)
                             ) {
-                                Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(13.dp))
+                                Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = Color(0xFF55F2D2), modifier = Modifier.size(13.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("READ FULL OFFICIAL GNU GPL-3.0 LICENSE TEXT", color = Color(0xFF38BDF8), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                Text("READ FULL OFFICIAL GNU GPL-3.0 LICENSE TEXT", color = Color(0xFF55F2D2), fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -709,18 +709,18 @@ private fun UpstreamProjectCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(Color(0xFF1A2234))
-                        .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(6.dp))
+                        .border(1.dp, Color(0x3355F2D2), RoundedCornerShape(6.dp))
                         .clickable { onOpenUrl(url) }
                         .padding(horizontal = 6.dp, vertical = 2.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("GitHub", color = Color(0xFF38BDF8), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text("GitHub", color = Color(0xFF55F2D2), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.Outlined.OpenInNew,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = Color(0xFF55F2D2),
                             modifier = Modifier.size(10.dp)
                         )
                     }

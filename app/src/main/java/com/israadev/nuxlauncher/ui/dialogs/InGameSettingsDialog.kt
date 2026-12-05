@@ -646,7 +646,7 @@ fun InGameSettingsDialog(
                                             },
                                             modifier = Modifier.fillMaxWidth(),
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = Color(0x3338BDF8)
+                                                containerColor = Color(0x3355F2D2)
                                             ),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(vertical = 8.dp)
@@ -654,7 +654,7 @@ fun InGameSettingsDialog(
                                             Icon(
                                                 imageVector = Icons.Outlined.Keyboard,
                                                 contentDescription = null,
-                                                tint = Color(0xFF38BDF8),
+                                                tint = Color(0xFF55F2D2),
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
