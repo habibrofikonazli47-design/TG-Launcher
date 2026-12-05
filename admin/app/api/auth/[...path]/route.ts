@@ -114,7 +114,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ path: 
       const code = String(randomInt(0, 1000000)).padStart(6, '0');
       const expires = Math.max(1, Number(cfg.otpExpiryMinutes) || 5);
       const hash = createHash('sha256').update(email + ':' + code + ':' + (process.env.OTP_HASH_SECRET || apiKey)).digest('hex');
-      await sql`INSERT INTO email_otp_verifications(email,username,code_hash,expires_at,sent_at,attempts,verified_at) VALUES(${email},${username},${hash},now() + (${expires} || ' minutes')::interval,now(),0,NULL) ON CONFLICT(email) DO UPDATE SET username=EXCLUDED.username,code_hash=EXCLUDED.code_hash,expires_at=EXCLUDED.expires_at,sent_at=now(),attempts=0,verified_at=NULL`;
+      await sql`INSERT INTO email_otp_verifications(email,username,code_hash,expires_at,sent_at,attempts,verified_at) VALUES(${email},${username},${hash},now() + (${expires} * interval '1 minute'),now(),0,NULL) ON CONFLICT(email) DO UPDATE SET username=EXCLUDED.username,code_hash=EXCLUDED.code_hash,expires_at=EXCLUDED.expires_at,sent_at=now(),attempts=0,verified_at=NULL`;
       const sent = await fetch('https://api.resend.com/emails', { method:'POST', headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'}, body:JSON.stringify({from,to:[email],subject:'Kode verifikasi TG Launcher',html:`<div style="font-family:Arial,sans-serif"><h2>Verifikasi email TG Launcher</h2><p>Kode OTP kamu:</p><div style="font-size:32px;font-weight:bold;letter-spacing:8px">${code}</div><p>Kode berlaku ${expires} menit. Jangan bagikan kode ini kepada siapa pun.</p></div>`}), cache:'no-store' });
       if (!sent.ok) { await sql`DELETE FROM email_otp_verifications WHERE email=${email}`; return NextResponse.json({ error: 'Email OTP gagal dikirim. Periksa konfigurasi layanan email.' }, { status: 502 }); }
       await sql`INSERT INTO email_otp_send_log(email) VALUES(${email})`;
@@ -156,12 +156,26 @@ export async function POST(req: NextRequest, context: { params: Promise<{ path: 
       if (policies.general?.allowRegistration === false || policies.accounts?.registrationEnabled === false) {
         return NextResponse.json({ error: 'Pendaftaran akun sedang dinonaktifkan oleh administrator.' }, { status: 403 });
       }
+      const registrationEmail = String(body.email || '').trim().toLowerCase();
+      const accountPolicy = policies.accounts || {};
+      if (accountPolicy.otpRequireEmailVerification === true) {
+        if (accountPolicy.otpEnabled !== true) {
+          return NextResponse.json({ error: 'Verifikasi email wajib tetapi layanan OTP belum aktif. Hubungi administrator.' }, { status: 503 });
+        }
+        const verification = await database()`SELECT verified_at,expires_at FROM email_otp_verifications WHERE email=${registrationEmail} LIMIT 1`;
+        if (!verification.length || !verification[0].verified_at || new Date(verification[0].expires_at).getTime() <= Date.now()) {
+          return NextResponse.json({ error: 'Verifikasi email diperlukan. Minta dan verifikasi kode OTP sebelum mendaftar.' }, { status: 403 });
+        }
+      }
       const auth = await firebasePost('accounts:signUp', {
         email: String(body.email || '').trim().toLowerCase(), password: String(body.password || ''), returnSecureToken: true,
       });
       const displayName = String(body.username || auth.email.split('@')[0]).trim();
       await firebasePost('accounts:update', { idToken: auth.idToken, displayName, returnSecureToken: true });
       const profile = await ensureProfile(String(auth.localId), String(auth.email).toLowerCase(), displayName);
+      if (accountPolicy.otpRequireEmailVerification === true) {
+        await database()`DELETE FROM email_otp_verifications WHERE email=${registrationEmail}`;
+      }
       return NextResponse.json(await userResponse(profile, { idToken: auth.idToken, refreshToken: auth.refreshToken, message: 'Registrasi berhasil.' }));
     }
 
