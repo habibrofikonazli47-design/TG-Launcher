@@ -2379,10 +2379,13 @@ fun CustomVirtualButton(
     }
 
     fun sendPress(down: Boolean) {
-        if (button.isMouseButton) {
-            CallbackBridge.putMouseEvent(button.mouseButton, down)
-        } else {
-            CallbackBridge.sendKeyPress(button.keyCode, down)
+        when {
+            button.hotbarSlot != null -> {
+                val slotKey = LwjglGlfwKeycode.GLFW_KEY_1 + (button.hotbarSlot - 1).coerceIn(0, 8)
+                CallbackBridge.sendKeyPress(slotKey, down)
+            }
+            button.isMouseButton -> CallbackBridge.putMouseEvent(button.mouseButton, down)
+            else -> CallbackBridge.sendKeyPress(button.keyCode, down)
         }
     }
 
@@ -2391,12 +2394,15 @@ fun CustomVirtualButton(
             .size(width = button.widthDp.dp, height = button.heightDp.dp)
             .alpha(button.opacity)
             .background(
-                if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
+                if (button.hotbarSlot != null) {
+                    if (isPressed) Color(0x5534D399) else Color(0x1834D399)
+                } else if (isPressed) Color(0xCC10B981) else Color(0x300A0E17),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .border(
-                1.5.dp,
-                if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
+                1.dp,
+                if (button.hotbarSlot != null) Color(0x4434D399)
+                else if (isPressed) Color(0xFF34D399) else Color(0x5534D399),
                 RoundedCornerShape(button.cornerRadiusDp.dp)
             )
             .pointerInput(button.id, button.isToggle, button.isMacro, button.macroType, button.macroCommand, button.macroComboKey, button.macroComboKeys, button.macroTurboIntervalMs) {
@@ -2547,7 +2553,7 @@ fun CustomVirtualButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(
+        if (button.hotbarSlot == null) Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
