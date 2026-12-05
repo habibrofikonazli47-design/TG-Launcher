@@ -35,11 +35,11 @@ import com.israadev.nuxlauncher.core.social.NuxSocialManager
 import com.israadev.nuxlauncher.ui.theme.resp
 import com.israadev.nuxlauncher.core.lang.tr
 
-private val TGSidebarBackground = Color(0xFF080E1A)
-private val TGSidebarSurface = Color(0xFF101B2D)
+private val TGSidebarBackground = Color(0xFF090A0D)
+private val TGSidebarSurface = Color(0xFF15171D)
 private val TGSidebarBlue = Color(0xFF00BFA5)
 private val TGSidebarCyan = Color(0xFF55F2D2)
-private val TGSidebarMuted = Color(0xFF8998AD)
+private val TGSidebarMuted = Color(0xFF858B96)
 
 data class NuxNavItem(
     val id: String,
@@ -84,16 +84,16 @@ fun NuxSidebar(
             .clip(sidebarShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0D1728), TGSidebarBackground, Color(0xFF070B13))
+                    listOf(Color(0xFF111318), TGSidebarBackground, Color(0xFF08090B))
                 ),
                 sidebarShape
             )
             .border(
                 width = 1.dp,
-                color = Color(0x2200BFA5),
+                color = Color(0x222E343D),
                 shape = sidebarShape
             )
-            .padding(top = (12.dp).resp(), bottom = (12.dp).resp(), start = (6.dp).resp(), end = (6.dp).resp()),
+            .padding(top = (12.dp).resp(), bottom = (12.dp).resp(), start = (5.dp).resp(), end = (5.dp).resp()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -148,12 +148,12 @@ fun NuxSidebar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width((46.dp).resp())
-                            .height((34.dp).resp())
+                            .width((42.dp).resp())
+                            .height((40.dp).resp())
                             .clip(itemShape)
                             .background(
                                 if (isSelected) Brush.horizontalGradient(
-                                    listOf(Color(0xFF176D60), Color(0xFF12483F), Color(0xFF102B29))
+                                    listOf(Color(0xFF164E46), Color(0xFF123A35), Color(0xFF102B29))
                                 ) else Brush.verticalGradient(
                                     listOf(Color.White.copy(alpha = 0.035f), Color.Transparent)
                                 )
@@ -202,7 +202,7 @@ fun NuxSidebar(
 
                     Text(
                         text = tr(item.labelKey),
-                        color = if (isSelected) Color(0xFFEAF6FF) else TGSidebarMuted,
+                        color = if (isSelected) Color(0xFFF1F3F5) else TGSidebarMuted,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = (8.5.sp).resp(),
                         maxLines = 1
