@@ -30,15 +30,24 @@ object ControlLayoutManager {
                 val loaded: List<CustomControlButton>? = gson.fromJson(json, type)
                 if (!loaded.isNullOrEmpty()) {
                     val oldSlots = loaded.filter { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") }
-                    val withoutOldSlots = loaded.filterNot { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") || it.isHotbarBar }
-                    val combinedBar = CustomControlButton(
-                        id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
-                        xPercent = 50f, yPercent = 95f,
-                        widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
-                    )
-                    val migrated = withoutOldSlots + combinedBar
+                    // Keep the user's saved combined hotbar configuration (position, size,
+                    // opacity and corner radius). Only create a default bar when migrating
+                    // an older layout that does not contain one yet.
+                    val withoutOldSlots = loaded.filterNot {
+                        it.hotbarSlot != null || it.id.startsWith("hotbar_slot_")
+                    }
+                    val savedHotbarBar = withoutOldSlots.firstOrNull { it.isHotbarBar }
+                    val migrated = if (savedHotbarBar != null) {
+                        withoutOldSlots
+                    } else {
+                        withoutOldSlots + CustomControlButton(
+                            id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
+                            xPercent = 50f, yPercent = 95f,
+                            widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
+                        )
+                    }
                     _buttons.value = migrated
-                    if (oldSlots.isNotEmpty() || loaded.none { it.isHotbarBar }) save(context, migrated)
+                    if (oldSlots.isNotEmpty() || savedHotbarBar == null) save(context, migrated)
                     return
                 }
             } catch (e: Exception) {
