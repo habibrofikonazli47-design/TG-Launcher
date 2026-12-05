@@ -291,7 +291,7 @@ fun NuxCrashDialog(
                                         ) {
                                             Text(
                                                 text = "${crashInfo.loader.uppercase()} ${crashInfo.loaderVersion?.let { "v$it" } ?: ""}".trim(),
-                                                color = Color(0xFF38BDF8),
+                                                color = Color(0xFF55F2D2),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 8.sp
                                             )
@@ -412,7 +412,7 @@ fun NuxCrashDialog(
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(
                                             if (uploadSuccessUrl != null) Brush.horizontalGradient(
-                                                listOf(Color(0xFF1457A6), Color(0xFF278BFF))
+                                                listOf(Color(0xFF1457A6), Color(0xFF00BFA5))
                                             ) else Brush.horizontalGradient(
                                                 listOf(Color(0xFFBE123C), Color(0xFFE11D48))
                                             )
@@ -583,7 +583,7 @@ fun NuxCrashDialog(
                                 Brush.linearGradient(
                                     listOf(
                                         Color(0x3310B981),
-                                        Color(0x2238BDF8),
+                                        Color(0x2255F2D2),
                                         Color(0x1410B981)
                                     )
                                 ),
@@ -606,12 +606,12 @@ fun NuxCrashDialog(
                                 ) {
                                     Box(modifier = Modifier.size(7.dp).background(Color(0xFFEF4444), CircleShape))
                                     Box(modifier = Modifier.size(7.dp).background(Color(0xFFF59E0B), CircleShape))
-                                    Box(modifier = Modifier.size(7.dp).background(Color(0xFF278BFF), CircleShape))
+                                    Box(modifier = Modifier.size(7.dp).background(Color(0xFF00BFA5), CircleShape))
                                     Spacer(modifier = Modifier.width(4.dp))
 
                                     Text(
                                         text = "AI CRASH ANALYST",
-                                        color = Color(0xFF38BDF8),
+                                        color = Color(0xFF55F2D2),
                                         fontWeight = FontWeight.Black,
                                         fontSize = 9.sp,
                                         letterSpacing = 0.8.sp
@@ -621,7 +621,7 @@ fun NuxCrashDialog(
                                     val (badgeText, badgeBg, badgeColor) = when (aiState) {
                                         is com.israadev.nuxlauncher.core.crash.AIStreamState.Idle -> Triple("STANDBY", Color(0x2294A3B8), Color(0xFF94A3B8))
                                         is com.israadev.nuxlauncher.core.crash.AIStreamState.Connecting -> Triple("CONNECTING...", Color(0x33F59E0B), Color(0xFFFBBF24))
-                                        is com.israadev.nuxlauncher.core.crash.AIStreamState.Streaming -> Triple("LIVE STREAMING", Color(0x3310B981), Color(0xFF50D7FF))
+                                        is com.israadev.nuxlauncher.core.crash.AIStreamState.Streaming -> Triple("LIVE STREAMING", Color(0x3310B981), Color(0xFF55F2D2))
                                         is com.israadev.nuxlauncher.core.crash.AIStreamState.Completed -> Triple("SELESAI", Color(0x2610B981), Color(0xFF4ADE80))
                                         is com.israadev.nuxlauncher.core.crash.AIStreamState.Error -> Triple("ERROR", Color(0x33EF4444), Color(0xFFF87171))
                                         is com.israadev.nuxlauncher.core.crash.AIStreamState.QuotaExceeded -> Triple("LIMIT HABIS", Color(0x33F43F5E), Color(0xFFF43F5E))
@@ -644,8 +644,8 @@ fun NuxCrashDialog(
                                     // Quota Badge
                                     val quotaText = if (remainingQuota < 0) "UNLIMITED" else "$remainingQuota/5"
                                     val quotaColor = when {
-                                        remainingQuota < 0 -> Color(0xFF38BDF8)
-                                        remainingQuota > 1 -> Color(0xFF278BFF)
+                                        remainingQuota < 0 -> Color(0xFF55F2D2)
+                                        remainingQuota > 1 -> Color(0xFF00BFA5)
                                         remainingQuota == 1 -> Color(0xFFFBBF24)
                                         else -> Color(0xFFF43F5E)
                                     }
@@ -681,7 +681,7 @@ fun NuxCrashDialog(
                                     ) {
                                         Text(
                                             text = if (rightViewMode == "ai") "RAW LOG" else "AI ANALYSIS",
-                                            color = if (rightViewMode == "ai") Color(0xFF94A3B8) else Color(0xFF38BDF8),
+                                            color = if (rightViewMode == "ai") Color(0xFF94A3B8) else Color(0xFF55F2D2),
                                             fontSize = 8.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -699,7 +699,7 @@ fun NuxCrashDialog(
                                         Icon(
                                             imageVector = Icons.Default.Refresh,
                                             contentDescription = "Re-analyze",
-                                            tint = Color(0xFF38BDF8),
+                                            tint = Color(0xFF55F2D2),
                                             modifier = Modifier.size(11.dp)
                                         )
                                     }
@@ -797,7 +797,7 @@ fun NuxCrashDialog(
                                                 Spacer(modifier = Modifier.height(10.dp))
                                                 NuxButton(
                                                     onClick = { runAiAnalysis() },
-                                                    backgroundColor = if (remainingQuota == 0) Color(0xFFF43F5E) else Color(0xFF278BFF),
+                                                    backgroundColor = if (remainingQuota == 0) Color(0xFFF43F5E) else Color(0xFF00BFA5),
                                                     contentColor = if (remainingQuota == 0) Color.White else Color.Black,
                                                     cornerRadius = 6.dp,
                                                     modifier = Modifier.height(30.dp)
@@ -827,7 +827,7 @@ fun NuxCrashDialog(
                                             ) {
                                                 CircularProgressIndicator(
                                                     modifier = Modifier.size(24.dp),
-                                                    color = Color(0xFF38BDF8),
+                                                    color = Color(0xFF55F2D2),
                                                     strokeWidth = 2.dp
                                                 )
                                                 Spacer(modifier = Modifier.height(10.dp))
@@ -895,7 +895,7 @@ fun NuxCrashDialog(
                                                         text = "Analysis Complete ✓",
                                                         fontSize = 8.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFF278BFF)
+                                                        color = Color(0xFF00BFA5)
                                                     )
                                                 }
                                             }
@@ -988,7 +988,7 @@ fun NuxCrashDialog(
                                                         .fillMaxWidth()
                                                         .clip(RoundedCornerShape(8.dp))
                                                         .background(Color(0xFF0F172A))
-                                                        .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(8.dp))
+                                                        .border(1.dp, Color(0x3355F2D2), RoundedCornerShape(8.dp))
                                                         .padding(10.dp)
                                                 ) {
                                                     Text(

@@ -29,7 +29,17 @@ object ControlLayoutManager {
                 val type = object : TypeToken<List<CustomControlButton>>() {}.type
                 val loaded: List<CustomControlButton>? = gson.fromJson(json, type)
                 if (!loaded.isNullOrEmpty()) {
-                    _buttons.value = loaded
+                    val existingSlots = loaded.mapNotNull { it.hotbarSlot }.toSet()
+                    val missingSlots = (1..9).filterNot { it in existingSlots }.map { slot ->
+                        CustomControlButton(
+                            id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
+                            xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
+                            widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
+                        )
+                    }
+                    val migrated = loaded + missingSlots
+                    _buttons.value = migrated
+                    if (missingSlots.isNotEmpty()) save(context, migrated)
                     return
                 }
             } catch (e: Exception) {
@@ -309,7 +319,14 @@ object ControlLayoutManager {
                 heightDp = 50,
                 opacity = 0.85f,
                 cornerRadiusDp = 10
-            )
+            ),
+            *((1..9).map { slot ->
+                CustomControlButton(
+                    id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
+                    xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
+                    widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
+                )
+            }).toTypedArray()
         )
     }
 
