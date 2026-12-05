@@ -250,16 +250,16 @@ fun AIScreen(
                             .clip(CircleShape)
                             .background(
                                 Brush.radialGradient(
-                                    listOf(Color(0x33278BFF), Color(0x1150D7FF))
+                                    listOf(Color(0x3300BFA5), Color(0x1155F2D2))
                                 )
                             )
-                            .border(1.dp, Color(0x4D278BFF), CircleShape),
+                            .border(1.dp, Color(0x4D00BFA5), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Psychology,
                             contentDescription = null,
-                            tint = Color(0xFF50D7FF),
+                            tint = Color(0xFF55F2D2),
                             modifier = Modifier.size(17.dp)
                         )
                     }
@@ -291,15 +291,15 @@ fun AIScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(Color(0x2238BDF8))
-                                    .border(1.dp, Color(0x4438BDF8), RoundedCornerShape(4.dp))
+                                    .background(Color(0x2255F2D2))
+                                    .border(1.dp, Color(0x4455F2D2), RoundedCornerShape(4.dp))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
                                 Text(
                                     text = modelTag,
                                     fontSize = 7.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF38BDF8)
+                                    color = Color(0xFF55F2D2)
                                 )
                             }
                         }
@@ -320,8 +320,8 @@ fun AIScreen(
                     val isUnlimited = remainingQuota < 0
                     val quotaText = if (isUnlimited) tr("ai.quota_unlimited") else tr("ai.quota_badge", remainingQuota)
                     val quotaColor = when {
-                        isUnlimited -> Color(0xFF38BDF8)
-                        remainingQuota > 1 -> Color(0xFF278BFF)
+                        isUnlimited -> Color(0xFF55F2D2)
+                        remainingQuota > 1 -> Color(0xFF00BFA5)
                         remainingQuota == 1 -> Color(0xFFFBBF24)
                         else -> Color(0xFFF43F5E)
                     }
@@ -384,7 +384,7 @@ fun AIScreen(
                     .fillMaxWidth()
                     .clip(pillShape)
                     .background(Color(0x800F1521))
-                    .border(1.dp, Color(0x3338BDF8), pillShape)
+                    .border(1.dp, Color(0x3355F2D2), pillShape)
                     .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Row(
@@ -399,7 +399,7 @@ fun AIScreen(
                         Icon(
                             imageVector = Icons.Outlined.Layers,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = Color(0xFF55F2D2),
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
@@ -439,8 +439,8 @@ fun AIScreen(
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(tr("ai.btn_switch"), fontSize = 7.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
-                                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(12.dp))
+                                Text(tr("ai.btn_switch"), fontSize = 7.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF55F2D2))
+                                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, tint = Color(0xFF55F2D2), modifier = Modifier.size(12.dp))
                             }
 
                             DropdownMenu(
@@ -491,14 +491,14 @@ fun AIScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color(0x1F278BFF))
-                                .border(1.dp, Color(0x4D278BFF), CircleShape),
+                                .background(Color(0x1F00BFA5))
+                                .border(1.dp, Color(0x4D00BFA5), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.AutoFixHigh,
                                 contentDescription = null,
-                                tint = Color(0xFF278BFF),
+                                tint = Color(0xFF00BFA5),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -544,11 +544,11 @@ fun AIScreen(
                                         modifier = Modifier
                                             .size(26.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF278BFF).copy(alpha = 0.15f))
-                                            .border(1.dp, Color(0xFF278BFF).copy(alpha = 0.5f), CircleShape),
+                                            .background(Color(0xFF00BFA5).copy(alpha = 0.15f))
+                                            .border(1.dp, Color(0xFF00BFA5).copy(alpha = 0.5f), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("AI", fontSize = 8.sp, fontWeight = FontWeight.Black, color = Color(0xFF50D7FF))
+                                        Text("AI", fontSize = 8.sp, fontWeight = FontWeight.Black, color = Color(0xFF55F2D2))
                                     }
                                     Spacer(modifier = Modifier.width(6.dp))
                                 }
@@ -563,7 +563,7 @@ fun AIScreen(
                                         )
                                         .border(
                                             1.dp,
-                                            if (isUser) Color(0x4038BDF8) else Color(0x2E278BFF),
+                                            if (isUser) Color(0x4055F2D2) else Color(0x2E00BFA5),
                                             RoundedCornerShape(10.dp)
                                         )
                                         .padding(8.dp)
@@ -579,7 +579,7 @@ fun AIScreen(
                                                     text = tr("ai.agent_name"),
                                                     fontWeight = FontWeight.Black,
                                                     fontSize = 7.5.sp,
-                                                    color = Color(0xFF50D7FF),
+                                                    color = Color(0xFF55F2D2),
                                                     letterSpacing = 0.5.sp
                                                 )
 
@@ -617,7 +617,7 @@ fun AIScreen(
                                                 ) {
                                                     CircularProgressIndicator(
                                                         modifier = Modifier.size(11.dp),
-                                                        color = Color(0xFF38BDF8),
+                                                        color = Color(0xFF55F2D2),
                                                         strokeWidth = 1.5.dp
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
@@ -682,7 +682,7 @@ fun AIScreen(
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        cursorBrush = SolidColor(Color(0xFF278BFF)),
+                        cursorBrush = SolidColor(Color(0xFF00BFA5)),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -699,7 +699,7 @@ fun AIScreen(
                             if (!aiEnabled || isBusy || currentInputText.isBlank()) {
                                 Brush.horizontalGradient(listOf(Color(0xFF1E293B), Color(0xFF1E293B)))
                             } else {
-                                Brush.horizontalGradient(listOf(Color(0xFF50D7FF), Color(0xFF278BFF)))
+                                Brush.horizontalGradient(listOf(Color(0xFF55F2D2), Color(0xFF00BFA5)))
                             }
                         )
                         .clickable(enabled = aiEnabled && !isBusy && currentInputText.isNotBlank()) {
@@ -711,7 +711,7 @@ fun AIScreen(
                     if (isBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(11.dp),
-                            color = Color(0xFF38BDF8),
+                            color = Color(0xFF55F2D2),
                             strokeWidth = 1.5.dp
                         )
                     } else {
