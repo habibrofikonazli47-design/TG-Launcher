@@ -2280,6 +2280,36 @@ fun CustomVirtualButton(
         }
     }
 
+    if (button.isHotbarBar) {
+        Box(
+            modifier = modifier
+                .size(width = button.widthDp.dp, height = button.heightDp.dp)
+                .alpha(button.opacity)
+                .background(Color(0x1834D399), RoundedCornerShape(button.cornerRadiusDp.dp))
+                .border(1.dp, Color(0x5534D399), RoundedCornerShape(button.cornerRadiusDp.dp))
+                .pointerInput(button.id, button.widthDp) {
+                    detectTapGestures(
+                        onPress = {
+                            val slot = ((it.x / size.width.coerceAtLeast(1)) * 9).toInt().coerceIn(0, 8) + 1
+                            val key = LwjglGlfwKeycode.GLFW_KEY_1 + slot - 1
+                            CallbackBridge.sendKeyPress(key, true)
+                            try { tryAwaitRelease() } finally {
+                                CallbackBridge.sendKeyPress(key, false)
+                            }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                repeat(8) {
+                    Box(Modifier.fillMaxHeight().width(1.dp).background(Color(0x2234D399)))
+                }
+            }
+        }
+        return
+    }
+
     if (button.isScroll) {
         val density = LocalDensity.current
         val thresholdPx = with(density) { 14.dp.toPx() }
