@@ -241,7 +241,7 @@ fun FriendsScreen(
                         .background(Color(0xFF00BFA5).copy(alpha = 0.15f), RoundedCornerShape(6.dp))
                         .border(1.dp, Color(0xFF00BFA5).copy(alpha = 0.4f), RoundedCornerShape(6.dp))
                         .clickable {
-                            if (launcherUser?.features?.contains("voice_rooms") != true) {
+                            if (launcherUser?.isActivated != true && launcherUser?.features?.contains("voice_rooms") != true) {
                                 premiumInitialPrompt = "Real-time voice rooms (LiveKit WebRTC) are exclusive to TG Premium. Upgrade your account to create and join voice rooms!"
                                 showPremiumDialog = true
                             } else {
@@ -429,7 +429,7 @@ fun FriendsScreen(
                                                         Toast.makeText(context, "Fitur voice dinonaktifkan oleh administrator TG Launcher.", Toast.LENGTH_LONG).show()
                                                         return@VoiceRoomItem
                                                     }
-                                                    if (launcherUser?.features?.contains("voice_rooms") != true) {
+                                                    if (launcherUser?.isActivated != true && launcherUser?.features?.contains("voice_rooms") != true) {
                                                         premiumInitialPrompt = "Multiplayer Voice Rooms (LiveKit WebRTC) are exclusive to NUX Premium. Upgrade your account to voice chat with friends!"
                                                         showPremiumDialog = true
                                                         return@VoiceRoomItem
