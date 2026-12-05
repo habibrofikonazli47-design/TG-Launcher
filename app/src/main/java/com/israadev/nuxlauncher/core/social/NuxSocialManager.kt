@@ -1045,9 +1045,10 @@ object NuxSocialManager {
         RemoteLauncherConfig.refresh()
         if (!isSocialFeatureEnabled("voiceEnabled")) return@withContext Result.failure(Exception("Voice Room dinonaktifkan oleh administrator TG Launcher."))
         val user = getCurrentUser() ?: return@withContext Result.failure(Exception("Belum login"))
-        var token = getAuthToken()
-        if (token.isNullOrBlank()) token = getAuthToken(forceRefresh = true)
-        if (token.isNullOrBlank()) return@withContext Result.failure(Exception("Session expired. Please log in again."))
+        // Room creation is a protected server action. Never submit a cached ID token:
+        // Firebase may have rotated/revoked it while the launcher remained open.
+        val token = getAuthToken(forceRefresh = true)
+            ?: return@withContext Result.failure(Exception("Sesi login tidak valid atau kedaluwarsa. Silakan login ulang."))
 
         val now = System.currentTimeMillis()
         try {
