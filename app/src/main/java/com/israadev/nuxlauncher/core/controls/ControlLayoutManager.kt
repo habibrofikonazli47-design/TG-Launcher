@@ -32,7 +32,7 @@ object ControlLayoutManager {
                     val existingSlots = loaded.mapNotNull { it.hotbarSlot }.toSet()
                     val missingSlots = (1..9).filterNot { it in existingSlots }.map { slot ->
                         CustomControlButton(
-                            id = "hotbar_slot_$slot", name = "", hotbarSlot = slot,
+                            id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
                             xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
                             widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
                         )
@@ -322,7 +322,7 @@ object ControlLayoutManager {
             ),
             * (1..9).map { slot ->
                 CustomControlButton(
-                    id = "hotbar_slot_$slot", name = "", hotbarSlot = slot,
+                    id = "hotbar_slot_$slot", name = "Hotbar Slot $slot", hotbarSlot = slot,
                     xPercent = 34f + (slot - 1) * 4f, yPercent = 95f,
                     widthDp = 34, heightDp = 34, opacity = 0.42f, cornerRadiusDp = 6
                 )
