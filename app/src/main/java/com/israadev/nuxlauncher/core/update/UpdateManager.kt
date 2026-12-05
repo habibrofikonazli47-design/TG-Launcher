@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import com.israadev.nuxlauncher.core.network.NuxConfig
+import com.israadev.nuxlauncher.core.network.RemoteLauncherConfig
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
@@ -44,6 +45,19 @@ object UpdateManager {
     suspend fun checkForUpdate(context: Context): Result<AndroidUpdateInfo> = withContext(Dispatchers.IO) {
         if (UPDATE_ENDPOINT.isBlank()) return@withContext Result.failure(Exception("Server pembaruan belum dikonfigurasi."))
         try {
+            // Load admin policy before reading the release feed. MainActivity normally
+            // fetches this first, but the dashboard can also invoke this check directly.
+            if (RemoteLauncherConfig.config.value == null) RemoteLauncherConfig.refresh()
+            val adminConfig = RemoteLauncherConfig.config.value
+            val adminUpdates = adminConfig?.optJSONObject("updates")
+            val adminGeneral = adminConfig?.optJSONObject("general")
+            val adminForce = (adminUpdates?.optBoolean("forceUpdate", false) == true) ||
+                (adminGeneral?.optBoolean("forceUpdate", false) == true)
+            val autoCheck = adminUpdates?.optBoolean("autoUpdateCheck", true) ?: true
+            if (!autoCheck && !adminForce) {
+                return@withContext Result.failure(Exception("Pemeriksaan update otomatis dinonaktifkan oleh administrator TG Launcher."))
+            }
+
             val request = Request.Builder().url(UPDATE_ENDPOINT)
                 .header("User-Agent", "TG-Launcher-Android").get().build()
             client.newCall(request).execute().use { response ->
@@ -51,8 +65,17 @@ object UpdateManager {
                 val root = JsonParser.parseString(response.body.string()).asJsonObject
                 val remoteCode = root.get("code")?.takeUnless { it.isJsonNull }?.asInt ?: 1
                 val remoteVersion = root.get("version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
-                val force = root.get("force_update")?.takeUnless { it.isJsonNull }?.asBoolean ?: false
-                val minimum = root.get("minimum_supported_version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
+                val feedForce = root.get("force_update")?.takeUnless { it.isJsonNull }?.asBoolean ?: false
+                val feedMinimum = root.get("minimum_supported_version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
+                val adminMinimum = when {
+                    adminUpdates?.optBoolean("forceUpdate", false) == true ->
+                        adminUpdates.optString("minimumSupportedVersion", "1.0.0").trim().removePrefix("v")
+                    adminGeneral?.optBoolean("forceUpdate", false) == true ->
+                        adminGeneral.optString("minimumAppVersion", "1.0.0").trim().removePrefix("v")
+                    else -> "1.0.0"
+                }
+                val force = feedForce || adminForce
+                val minimum = if (compareVersions(adminMinimum, feedMinimum) > 0) adminMinimum else feedMinimum
                 val createdAt = root.get("created_at")?.takeUnless { it.isJsonNull }?.asString ?: ""
                 var url = ""
                 var name = "TG-Launcher-Android.apk"
@@ -67,8 +90,10 @@ object UpdateManager {
                     hash = file.get("sha256")?.takeUnless { it.isJsonNull }?.asString.orEmpty()
                     hash = hash.removePrefix("sha256:").lowercase(Locale.ROOT)
                 }
-                val changelog = root.getAsJsonObject("default_body")?.get("markdown")
-                    ?.takeUnless { it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+                val adminReleaseNotes = adminUpdates?.optString("releaseNotes", "")?.trim().orEmpty()
+                val changelog = adminReleaseNotes.takeIf { it.isNotBlank() }
+                    ?: root.getAsJsonObject("default_body")?.get("markdown")
+                        ?.takeUnless { it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
                     ?: "Pembaruan resmi TG Launcher tersedia."
                 val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
