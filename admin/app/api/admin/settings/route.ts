@@ -19,13 +19,21 @@ const defaults:Record<string,any>={
 };
 export async function GET(req:NextRequest){
  if(!verifySession(req.cookies.get(getCookieName())?.value)) return NextResponse.json({error:'Unauthorized'},{status:401});
- try{await ensureSchema();const sql=database();const rows=await sql`SELECT key,value,updated_at FROM app_settings ORDER BY key`;const settings={...defaults};for(const row of rows){const base=defaults[row.key];settings[row.key]=base&&row.value&&typeof base==='object'&&typeof row.value==='object'?{...base,...row.value}:row.value;}const social=settings.social||{};const encrypted=typeof social.livekitApiSecretEncrypted==='string'?social.livekitApiSecretEncrypted:'';const encryptedKey=typeof social.livekitApiKeyEncrypted==='string'?social.livekitApiKeyEncrypted:'';settings.social={...social,livekitApiKey:'',livekitApiKeyConfigured:Boolean(encryptedKey),livekitApiSecret:'',livekitApiSecretConfigured:Boolean(encrypted)};delete settings.social.livekitApiSecretEncrypted;delete settings.social.livekitApiKeyEncrypted;return NextResponse.json({settings,defaults});}
+ try{await ensureSchema();const sql=database();const rows=await sql`SELECT key,value,updated_at FROM app_settings ORDER BY key`;const settings={...defaults};for(const row of rows){const base=defaults[row.key];settings[row.key]=base&&row.value&&typeof base==='object'&&typeof row.value==='object'?{...base,...row.value}:row.value;}const social=settings.social||{};const encrypted=typeof social.livekitApiSecretEncrypted==='string'?social.livekitApiSecretEncrypted:'';const encryptedKey=typeof social.livekitApiKeyEncrypted==='string'?social.livekitApiKeyEncrypted:'';settings.social={...social,livekitApiKey:'',livekitApiKeyConfigured:Boolean(encryptedKey),livekitApiSecret:'',livekitApiSecretConfigured:Boolean(encrypted)};delete settings.social.livekitApiSecretEncrypted;delete settings.social.livekitApiKeyEncrypted;return NextResponse.json({settings,defaults,integrations:{emailOtpConfigured:Boolean(process.env.RESEND_API_KEY&&process.env.OTP_FROM_EMAIL)}});}
  catch(e:any){return NextResponse.json({error:e.message},{status:503});}
 }
 export async function PUT(req:NextRequest){
  if(!verifySession(req.cookies.get(getCookieName())?.value)) return NextResponse.json({error:'Unauthorized'},{status:401});
  try{const body=await req.json();const category=String(body.category||'');const value=body.value;if(!Object.prototype.hasOwnProperty.call(defaults,category)||!value||typeof value!=='object'||Array.isArray(value))return NextResponse.json({error:'Kategori atau konfigurasi tidak valid.'},{status:400});
- const allowed=Object.keys(defaults[category]);const clean:any={};for(const key of allowed){if(key==='livekitApiSecretConfigured'||key==='livekitApiKeyConfigured')continue;if((key==='livekitApiSecret'||key==='livekitApiKey')&&category==='social')continue;if(Object.prototype.hasOwnProperty.call(value,key))clean[key]=value[key];}if(category==='accounts'){clean.otpEnabled=false;clean.otpRequireEmailVerification=false;}
+ const allowed=Object.keys(defaults[category]);const clean:any={};for(const key of allowed){if(key==='livekitApiSecretConfigured'||key==='livekitApiKeyConfigured')continue;if((key==='livekitApiSecret'||key==='livekitApiKey')&&category==='social')continue;if(Object.prototype.hasOwnProperty.call(value,key))clean[key]=value[key];}if(category==='accounts'){
+  const otpEnabled=clean.otpEnabled===true;
+  const requireEmailVerification=clean.otpRequireEmailVerification===true;
+  if(requireEmailVerification&&!otpEnabled)return NextResponse.json({error:'Aktifkan OTP terlebih dahulu sebelum mewajibkan verifikasi email.'},{status:400});
+  if(otpEnabled&&(!process.env.RESEND_API_KEY||!process.env.OTP_FROM_EMAIL))return NextResponse.json({error:'OTP belum dapat diaktifkan. Konfigurasikan RESEND_API_KEY dan OTP_FROM_EMAIL di environment Vercel terlebih dahulu.'},{status:503});
+  for(const key of ['otpExpiryMinutes','otpCooldownSeconds','otpMaxAttempts','otpMaxPerHour']){
+   const n=Number(clean[key]);if(!Number.isInteger(n)||n<1||n>1440)return NextResponse.json({error:'Nilai '+key+' harus berupa bilangan bulat antara 1 dan 1440.'},{status:400});clean[key]=n;
+  }
+ }
  if(category==='general'){for(const key of ['premiumPurchaseUrl','premiumMonthlyPurchaseUrl','premiumYearlyPurchaseUrl','premiumLifetimePurchaseUrl']){const url=String(clean[key]??'').trim();if(url){try{const parsed=new URL(url);if(parsed.protocol!=='https:')throw new Error();}catch{return NextResponse.json({error:'Link pembelian harus berupa URL HTTPS yang valid ('+key+').'},{status:400});}}}}
  if(category==='appearance'){
   for(const key of ['backgroundImageUrl','announcementImageUrl','announcementLinkUrl']){
