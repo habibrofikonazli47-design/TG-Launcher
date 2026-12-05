@@ -54,10 +54,6 @@ object UpdateManager {
             val adminForce = (adminUpdates?.optBoolean("forceUpdate", false) == true) ||
                 (adminGeneral?.optBoolean("forceUpdate", false) == true)
             val autoCheck = adminUpdates?.optBoolean("autoUpdateCheck", true) ?: true
-            if (!autoCheck && !adminForce) {
-                return@withContext Result.failure(Exception("Pemeriksaan update otomatis dinonaktifkan oleh administrator TG Launcher."))
-            }
-
             val request = Request.Builder().url(UPDATE_ENDPOINT)
                 .header("User-Agent", "TG-Launcher-Android").get().build()
             client.newCall(request).execute().use { response ->
@@ -67,12 +63,14 @@ object UpdateManager {
                 val remoteVersion = root.get("version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
                 val feedForce = root.get("force_update")?.takeUnless { it.isJsonNull }?.asBoolean ?: false
                 val feedMinimum = root.get("minimum_supported_version")?.takeUnless { it.isJsonNull }?.asString?.trim()?.removePrefix("v") ?: "1.0.0"
-                val adminMinimum = when {
-                    adminUpdates?.optBoolean("forceUpdate", false) == true ->
-                        adminUpdates.optString("minimumSupportedVersion", "1.0.0").trim().removePrefix("v")
-                    adminGeneral?.optBoolean("forceUpdate", false) == true ->
-                        adminGeneral.optString("minimumAppVersion", "1.0.0").trim().removePrefix("v")
-                    else -> "1.0.0"
+                var adminMinimum = "1.0.0"
+                if (adminUpdates?.optBoolean("forceUpdate", false) == true) {
+                    val candidate = adminUpdates.optString("minimumSupportedVersion", "1.0.0").trim().removePrefix("v")
+                    if (compareVersions(candidate, adminMinimum) > 0) adminMinimum = candidate
+                }
+                if (adminGeneral?.optBoolean("forceUpdate", false) == true) {
+                    val candidate = adminGeneral.optString("minimumAppVersion", "1.0.0").trim().removePrefix("v")
+                    if (compareVersions(candidate, adminMinimum) > 0) adminMinimum = candidate
                 }
                 val force = feedForce || adminForce
                 val minimum = if (compareVersions(adminMinimum, feedMinimum) > 0) adminMinimum else feedMinimum
@@ -106,7 +104,7 @@ object UpdateManager {
                 val newer = remoteCode > localCode || compareVersions(remoteVersion, localVersion) > 0
                 val belowMinimum = force && compareVersions(localVersion, minimum) < 0
                 val enabled = root.get("update_available")?.takeUnless { it.isJsonNull }?.asBoolean ?: true
-                val available = enabled && (newer || belowMinimum)
+                val available = enabled && (autoCheck || force) && (newer || belowMinimum)
                 Result.success(AndroidUpdateInfo(remoteCode, remoteVersion, localVersion, localCode,
                     createdAt, url, name, size, hash, changelog, available, force && available))
             }
