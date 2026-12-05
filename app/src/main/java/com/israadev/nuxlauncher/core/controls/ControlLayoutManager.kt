@@ -29,7 +29,16 @@ object ControlLayoutManager {
                 val type = object : TypeToken<List<CustomControlButton>>() {}.type
                 val loaded: List<CustomControlButton>? = gson.fromJson(json, type)
                 if (!loaded.isNullOrEmpty()) {
-                    _buttons.value = loaded
+                    val oldSlots = loaded.filter { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") }
+                    val withoutOldSlots = loaded.filterNot { it.hotbarSlot != null || it.id.startsWith("hotbar_slot_") || it.isHotbarBar }
+                    val combinedBar = CustomControlButton(
+                        id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
+                        xPercent = 50f, yPercent = 95f,
+                        widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
+                    )
+                    val migrated = withoutOldSlots + combinedBar
+                    _buttons.value = migrated
+                    if (oldSlots.isNotEmpty() || loaded.none { it.isHotbarBar }) save(context, migrated)
                     return
                 }
             } catch (e: Exception) {
@@ -309,6 +318,11 @@ object ControlLayoutManager {
                 heightDp = 50,
                 opacity = 0.85f,
                 cornerRadiusDp = 10
+            ),
+            CustomControlButton(
+                id = "hotbar_bar", name = "HOTBAR", isHotbarBar = true,
+                xPercent = 50f, yPercent = 95f,
+                widthDp = 360, heightDp = 42, opacity = 0.38f, cornerRadiusDp = 7
             )
         )
     }

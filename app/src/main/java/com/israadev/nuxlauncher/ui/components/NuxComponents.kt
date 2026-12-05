@@ -56,19 +56,16 @@ fun NuxCard(
     Box(
         modifier = cardModifier
             .shadow(
-                elevation = if (shadowOffset > 0.dp) shadowOffset + 10.dp else 8.dp,
+                elevation = if (shadowOffset > 0.dp) shadowOffset + 4.dp else 3.dp,
                 shape = shape,
-                ambientColor = if (shadowColor == Color.Transparent) Color(0x66000000) else shadowColor.copy(alpha = 0.38f),
-                spotColor = if (shadowColor == Color.Transparent) NuxColors.NeonBlue.copy(alpha = 0.20f) else shadowColor.copy(alpha = 0.42f)
+                ambientColor = Color(0x33000000),
+                spotColor = NuxColors.ForestGreen.copy(alpha = 0.08f)
             )
             .clip(shape)
-            .background(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.055f), backgroundColor, Color.Black.copy(alpha = 0.10f))),
-                shape
-            )
+            .background(backgroundColor, shape)
             .border(
                 borderWidth,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), borderColor, Color.Black.copy(alpha = 0.24f))),
+                borderColor.copy(alpha = 0.9f),
                 shape
             )
     ) {
@@ -119,8 +116,7 @@ fun NuxButton(
     val faceBrush = if (enabled) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.13f),
-                backgroundColor.copy(alpha = 0.98f),
+                backgroundColor.copy(alpha = 0.96f),
                 backgroundColor
             )
         )
@@ -160,7 +156,7 @@ fun NuxButton(
                     width = (1.dp).resp(),
                     brush = Brush.verticalGradient(
                         listOf(
-                            if (enabled) Color.White.copy(alpha = 0.42f) else Color(0x1AFFFFFF),
+                            if (enabled) borderColor.copy(alpha = 0.75f) else Color(0x1AFFFFFF),
                             if (enabled) borderColor.copy(alpha = 0.9f) else Color(0x1AFFFFFF)
                         )
                     ),
@@ -314,8 +310,8 @@ fun NuxDialog(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color(0xF2151924),
-                                Color(0xFA0D0F17)
+                                Color(0xF216181D),
+                                Color(0xFA0D0F12)
                             )
                         ),
                         dialogShape
@@ -324,7 +320,7 @@ fun NuxDialog(
                         1.2.dp,
                         Brush.verticalGradient(
                             listOf(
-                                Color(0x4DFFFFFF),
+                                Color(0x3355F2D2),
                                 Color(0x1AFFFFFF)
                             )
                         ),
