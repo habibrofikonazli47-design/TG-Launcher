@@ -116,7 +116,8 @@ The search also found the Neon driver dependency in `admin/package.json`. Remove
 - [x] Read-only Neon inventory collected.
 - [x] Firestore collection/access contract documented in `docs/FIRESTORE_SCHEMA_AND_ACCESS.md`.\n- [x] Deny-by-default client rules source file committed as `firestore.rules` (not yet deployed).\n- [ ] Firestore collections provisioned and production security rules deployed after project/impact review.
 - [ ] Backfill and reconciliation completed for all accessible/exportable data; explicitly skipped inaccessible or non-exportable data is recorded with known scope and accepted loss.
-- [x] Profile and presence API routes have non-blocking Firestore shadow writes on the migration branch; Supabase remains authoritative.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
+- [x] Profile and presence API routes have non-blocking Firestore shadow writes on the migration branch; Supabase remains authoritative.
+- [x] Admin users, plans, and settings routes have best-effort Firestore shadow writes on the migration branch; Neon remains authoritative and no read cutover has occurred.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
 - [ ] Android legacy RTDB callers removed.
 - [ ] Production cutover and rollback window completed.
 - [ ] Legacy databases retired.
