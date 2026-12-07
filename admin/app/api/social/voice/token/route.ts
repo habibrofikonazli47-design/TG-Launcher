@@ -105,8 +105,7 @@ export async function POST(req:NextRequest){
   if(!payload?.success||!payload?.roomName)return NextResponse.json({error:payload?.error||'Gagal menyiapkan voice room'},{status:result.status||503});
   const roomName=String(payload.roomName);
   if (action === 'create') {
-   const requestBody = await socialRequest.clone().json().catch(() => ({}));
-   await mirrorCreatedVoiceRoom(payload, requestBody, user.uid, user.username);
+   await mirrorCreatedVoiceRoom(payload, body, user.uid, user.username);
   }
   const token=signLiveKitToken(apiKey,secret,user.uid,roomName);
   return NextResponse.json({success:true,serverUrl,roomId:payload.id||null,roomName,token,expiresIn:3600},{headers:{'Cache-Control':'no-store'}});
