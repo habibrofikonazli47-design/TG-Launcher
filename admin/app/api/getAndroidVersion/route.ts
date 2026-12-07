@@ -45,11 +45,11 @@ export async function GET() {
     const release = Array.isArray(releasePayload)
       ? releasePayload
           .filter((item: any) => item.prerelease === true ? betaChannel : stableChannel)
-          .filter((item: any) => (item.assets || []).some((asset: any) => /^TG-Launcher-.*\\.apk$/i.test(asset.name)))
+          .filter((item: any) => (item.assets || []).some((asset: any) => /^TG-Launcher-.*\.apk$/i.test(asset.name)))
           .sort((a: any, b: any) => Date.parse(b.published_at || b.created_at || '1970-01-01') - Date.parse(a.published_at || a.created_at || '1970-01-01'))[0]
       : releasePayload;
     if (!release) return noUpdate('Belum ada rilis pada kanal pembaruan yang dipilih.');
-    const asset = (release.assets || []).find((item: any) => /^TG-Launcher-.*\\.apk$/i.test(item.name));
+    const asset = (release.assets || []).find((item: any) => /^TG-Launcher-.*\.apk$/i.test(item.name));
     if (!asset) return Response.json({ error:'APK release belum tersedia.' }, { status:404 });
 
     const tag = String(release.tag_name || '').replace(/^v/, '');
@@ -61,10 +61,10 @@ export async function GET() {
       if (metadataResponse.ok) metadata = await metadataResponse.json();
     }
     const element = metadata?.elements?.[0] || {};
-    const tagMatch = versionTag.match(/(?:tg|build)?(\\d+)$/i);
+    const tagMatch = versionTag.match(/(?:tg|build)?(\d+)$/i);
     const fallbackCode = tagMatch ? 17 + Number(tagMatch[1]) : 18;
     const code = Number(element.versionCode) || fallbackCode;
-    const version = String(element.versionName || versionTag || String(release.name || '').replace(/^TG Launcher\\s*/i, '') || '1.1.6');
+    const version = String(element.versionName || versionTag || String(release.name || '').replace(/^TG Launcher\s*/i, '') || '1.1.6');
     return Response.json({
       code:Number.isFinite(code) ? code : 18,
       version,
