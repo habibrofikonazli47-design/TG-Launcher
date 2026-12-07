@@ -49,7 +49,7 @@ All writes should initially go through authenticated server-side API routes usin
 1. Keep current Neon and Supabase production paths running.
 2. Add and test Firestore server-side repository helpers and authenticated endpoints in parallel; do not switch Android traffic yet.
 3. Add schema validation, ownership checks, friend visibility checks, bounded queries, and rate limits.
-4. Migrate one data domain at a time, starting with the legacy typing indicator or profile mirror; verify reads and writes before switching its Android caller.
+4. Validate the profile/presence shadow mirrors against Supabase; only after parity and integration tests should reads be moved to Firestore. Typing already uses Firestore server-side.
 5. Migrate voice-room participants/messages only after the replacement preserves room entitlement, visibility, participant limits, heartbeat cleanup, and LiveKit token authorization.
 6. Backfill legacy data only where required and after validating export/import counts. Do not delete the source database during verification.
 7. Run Android integration tests for login, friends, chat, presence, voice rooms, and background behavior.
