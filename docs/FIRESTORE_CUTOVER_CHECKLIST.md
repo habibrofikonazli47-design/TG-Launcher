@@ -84,7 +84,7 @@ Counts are an audit snapshot, not a migration payload. Do not export secrets, pa
 - [x] Read-only Neon inventory collected.
 - [x] Firestore collection/access contract documented in `docs/FIRESTORE_SCHEMA_AND_ACCESS.md`.\n- [x] Deny-by-default client rules source file committed as `firestore.rules` (not yet deployed).\n- [ ] Firestore collections provisioned and production security rules deployed after project/impact review.
 - [ ] Secure backfill and reconciliation completed.
-- [ ] All API routes switched and integration-tested.
+- [x] Profile and presence API routes have non-blocking Firestore shadow writes on the migration branch; Supabase remains authoritative.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
 - [ ] Android legacy RTDB callers removed.
 - [ ] Production cutover and rollback window completed.
 - [ ] Legacy databases retired.
