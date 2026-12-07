@@ -196,23 +196,22 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
       const maxAttempts = Math.max(1,Number(settings.accounts?.otpMaxAttempts) || 5);
       const { db } = firebaseAdminFirestore();
       const ref = db.collection('emailOtpVerifications').doc(emailDocId(email));
-      let outcome: 'verified'|'invalid'|'expired'|'limited'|'missing' = 'missing';
-      await db.runTransaction(async (tx) => {
+      const outcome = await db.runTransaction(async (tx) => {
         const snapshot = await tx.get(ref);
-        if (!snapshot.exists) { outcome='missing'; return; }
+        if (!snapshot.exists) return 'missing' as const;
         const data = snapshot.data() || {};
-        if (data.verifiedAt) { outcome='verified'; return; }
+        if (data.verifiedAt) return 'verified' as const;
         const expiresAt = toDate(data.expiresAt);
-        if (!expiresAt || expiresAt.getTime() < Date.now()) { tx.delete(ref); outcome='expired'; return; }
+        if (!expiresAt || expiresAt.getTime() < Date.now()) { tx.delete(ref); return 'expired' as const; }
         const attempts = Number(data.attempts || 0);
-        if (attempts >= maxAttempts) { tx.delete(ref); outcome='limited'; return; }
+        if (attempts >= maxAttempts) { tx.delete(ref); return 'limited' as const; }
         if (!constantTimeEqual(otpHash(email,code),String(data.codeHash || ''))) {
-          if (attempts+1 >= maxAttempts) { tx.delete(ref); outcome='limited'; }
-          else { tx.update(ref,{ attempts:attempts+1,updatedAt:FieldValue.serverTimestamp() }); outcome='invalid'; }
-          return;
+          if (attempts+1 >= maxAttempts) { tx.delete(ref); return 'limited' as const; }
+          tx.update(ref,{ attempts:attempts+1,updatedAt:FieldValue.serverTimestamp() });
+          return 'invalid' as const;
         }
         tx.update(ref,{ verifiedAt:new Date(),updatedAt:FieldValue.serverTimestamp() });
-        outcome='verified';
+        return 'verified' as const;
       });
       if (outcome !== 'verified') {
         const messages: Record<string,string> = {
