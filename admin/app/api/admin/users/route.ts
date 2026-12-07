@@ -69,7 +69,6 @@ export async function PATCH(req: NextRequest) {
       expiresAt:body.expiresAt || null,
       featureOverrides,
       limitOverrides,
-      licenseId:null,
     };
     await setUserProfile(uid, next);
     await appendAdminAuditLog('admin','user.entitlements.update',{ userId:uid, plan:body.plan, status:body.status, expiresAt:body.expiresAt || null, featureOverrides, limitOverrides });
