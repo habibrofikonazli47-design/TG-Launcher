@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { database, ensureSchema } from '@/lib/db';
+import { mirrorAppSetting, mirrorPlan, mirrorUserProfile } from '@/lib/firestore-shadow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     await ensureSchema();
     const sql = database();
-    const policyRows = await sql`SELECT key,value FROM app_settings WHERE key IN ('updates','general')`;
+    const policyRows = await sql`SELECT key,value FROM app_settings WHERE key IN ('updates','general')`; await Promise.all(policyRows.map((row:any)=>mirrorAppSetting(String(row.key),row.value,'system')));
     const settings = Object.fromEntries(policyRows.map((row: any) => [row.key, row.value || {}]));
     const updates = settings.updates || {};
     const general = settings.general || {};
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
     }
     await sql`UPDATE profiles SET email=${identity.email},display_name=CASE WHEN display_name='' THEN ${identity.displayName || identity.email.split('@')[0]} ELSE display_name END,updated_at=now() WHERE id=${identity.localId}`;
 
-    const rows = await sql`SELECT id,email,plan,status,expires_at,feature_overrides,limit_overrides FROM profiles WHERE id=${identity.localId} LIMIT 1`;
+    const rows = await sql`SELECT id,email,display_name,role,plan,status,expires_at,feature_overrides,limit_overrides,license_id,created_at,updated_at FROM profiles WHERE id=${identity.localId} LIMIT 1`; if(rows[0])await mirrorUserProfile(identity.localId,rows[0]);
     if (!rows.length) return NextResponse.json({ error: 'Profil akun tidak ditemukan' }, { status: 404 });
     const profile = rows[0];
     if (profile.status === 'blocked') {
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
     const isExpired = !!expiry && expiry.getTime() <= Date.now();
     const isPremium = profile.plan === 'premium' && profile.status === 'active' && !isExpired;
     const planCode = isPremium ? 'premium' : 'free';
-    const plans = await sql`SELECT code,name,features,limits FROM plans WHERE code=${planCode} LIMIT 1`;
+    const plans = await sql`SELECT code,name,features,limits,updated_at FROM plans WHERE code=${planCode} LIMIT 1`; if(plans[0])await mirrorPlan(planCode,plans[0]);
     const plan = plans[0] || { code: planCode, name: isPremium ? 'Premium' : 'Free', features: ['base_launcher'], limits: { instances: 3, accounts: 2, ai_daily: 5 } };
     // An empty override means "follow the selected plan" (same behavior as an unset override).
     // Only a non-empty explicit allow-list replaces the plan's default feature set.
