@@ -1,125 +1,234 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
-import { createHmac,randomUUID } from 'node:crypto';
+import { getAppSetting, getPlan, getUserProfile } from '@/lib/firestore-repository';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
-import { proxySocialRequest } from '@/lib/social-supabase';
-import { database,ensureSchema } from '@/lib/db';
 import { verifySocialIdentity } from '@/lib/social-auth';
 import { decryptLiveKitSecret } from '@/lib/livekit-config';
-export const runtime='nodejs';
-export const dynamic='force-dynamic';
-function b64(value:unknown){return Buffer.from(JSON.stringify(value)).toString('base64url');}
-async function hasVoiceRoomEntitlement(uid:string){
- await ensureSchema();
- const rows=await database()`SELECT p.plan,p.status,p.expires_at,p.feature_overrides,pl.features FROM profiles p LEFT JOIN plans pl ON pl.code=p.plan WHERE p.id=${uid} LIMIT 1`;
- const profile=rows[0];
- if(!profile||profile.status!=='active')return false;
- const expiry=profile.expires_at?new Date(profile.expires_at).getTime():null;
- if(expiry!==null&&(!Number.isFinite(expiry)||expiry<=Date.now()))return false;
- const overrides=Array.isArray(profile.feature_overrides)?profile.feature_overrides:[];
- const features=overrides.length>0?overrides:(Array.isArray(profile.features)?profile.features:[]);
- // Explicit per-user overrides remain authoritative. Otherwise an active,
- // unexpired Premium plan grants Premium features even if a legacy plan row
- // has not yet been backfilled with the voice_rooms feature key.
- if(overrides.length>0)return features.includes('voice_rooms');
- return profile.plan==='premium' || features.includes('voice_rooms');
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function json(data: unknown,status = 200) {
+  return NextResponse.json(data,{ status,headers:{ 'Cache-Control':'no-store' } });
 }
-async function mirrorVoiceRooms(payload: any, uid: string) {
- try {
-  const rooms = Array.isArray(payload?.rooms) ? payload.rooms : [];
-  if (!rooms.length) return;
+function b64(value: unknown) { return Buffer.from(JSON.stringify(value)).toString('base64url'); }
+function signLiveKitToken(apiKey: string,secret: string,identity: string,room: string) {
+  const now = Math.floor(Date.now()/1000);
+  const header = b64({ alg:'HS256',typ:'JWT' });
+  const payload = b64({
+    iss:apiKey,sub:identity,nbf:now-5,iat:now,exp:now+3600,
+    video:{ roomJoin:true,room,canPublish:true,canSubscribe:true,canPublishData:true },
+  });
+  const input = header+'.'+payload;
+  return input+'.'+createHmac('sha256',secret).update(input).digest('base64url');
+}
+function asDate(value: any): Date | null {
+  if (!value) return null;
+  if (typeof value?.toDate === 'function') return value.toDate();
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+async function hasVoiceRoomEntitlement(uid: string) {
+  const profile = await getUserProfile(uid);
+  if (!profile || profile.status !== 'active') return false;
+  const expiry = asDate(profile.expiresAt ?? profile.expires_at);
+  if (expiry && expiry.getTime() <= Date.now()) return false;
+  const overrides = Array.isArray(profile.featureOverrides) ? profile.featureOverrides : [];
+  if (overrides.length) return overrides.includes('voice_rooms');
+  if (profile.plan !== 'premium') return false;
+  const plan = await getPlan('premium');
+  return Array.isArray(plan?.features) ? plan.features.includes('voice_rooms') || profile.plan === 'premium' : true;
+}
+async function areFriends(uid: string,otherUid: string) {
   const { db } = firebaseAdminFirestore();
-  const batch = db.batch();
-  for (const room of rooms.slice(0, 100)) {
-   const id = String(room?.id || '').trim();
-   if (!id) continue;
-   batch.set(db.collection('socialVoiceRooms').doc(id), {
-    id,
-    roomName: String(room.room_name || '').trim().slice(0, 80),
-    createdBy: String(room.created_by || ''),
-    hostName: String(room.host_name || '').trim().slice(0, 32),
-    visibility: ['public', 'friends', 'private'].includes(String(room.visibility)) ? String(room.visibility) : 'friends',
-    maxParticipants: Math.max(2, Math.min(50, Number(room.max_participants) || 16)),
-    isActive: true,
-    sourceCreatedAt: room.created_at || null,
-    shadowUpdatedAt: FieldValue.serverTimestamp(),
-    schemaVersion: 1,
-    migrationSource: 'supabase-voice-room-shadow',
-   }, { merge: true });
+  const links = await db.collection('socialFriendships').where('participantUids','array-contains',uid).limit(500).get();
+  return links.docs.some((doc) => {
+    const data = doc.data();
+    const a = String(data.requester_id || data.requesterUid || '');
+    const b = String(data.addressee_id || data.addresseeUid || '');
+    return data.status === 'accepted' && ((a === uid && b === otherUid) || (a === otherUid && b === uid));
+  });
+}
+async function liveKitConfig() {
+  const config = await getAppSetting<Record<string, any>>('social',{});
+  const serverUrl = String(config.livekitServerUrl || '').trim();
+  let apiKey = '',secret = '';
+  try {
+    apiKey = config.livekitApiKeyEncrypted ? decryptLiveKitSecret(String(config.livekitApiKeyEncrypted)) : '';
+    secret = config.livekitApiSecretEncrypted ? decryptLiveKitSecret(String(config.livekitApiSecretEncrypted)) : '';
+  } catch (error) {
+    console.error('[tg-livekit/firestore-config-decrypt]',error);
   }
-  await batch.commit();
- } catch (error) {
-  // Keep the live Supabase/RTDB voice flow available if Firestore is unavailable.
-  console.error('[tg-social-firestore-voice-room-shadow]', { uid, error });
- }
+  return { serverUrl,apiKey,secret };
 }
-async function mirrorCreatedVoiceRoom(payload: any, requestBody: any, uid: string, username: string) {
- try {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  const { db } = firebaseAdminFirestore();
-  await db.collection('socialVoiceRooms').doc(id).set({
-   id,
-   roomName: String(requestBody?.roomName || 'Voice Room').trim().slice(0, 80),
-   livekitRoomName: String(payload?.roomName || ''),
-   createdBy: uid,
-   hostName: username,
-   visibility: ['public', 'friends', 'private'].includes(String(requestBody?.visibility)) ? String(requestBody.visibility) : 'friends',
-   maxParticipants: Math.max(2, Math.min(50, Number(requestBody?.maxParticipants) || 16)),
-   isActive: true,
-   createdAt: FieldValue.serverTimestamp(),
-   shadowUpdatedAt: FieldValue.serverTimestamp(),
-   schemaVersion: 1,
-   migrationSource: 'supabase-voice-room-shadow',
-  }, { merge: true });
- } catch (error) {
-  // Firestore is a shadow destination only in this phase.
-  console.error('[tg-social-firestore-voice-room-create-shadow]', { uid, error });
- }
+function passwordMatches(password: string,salt: string,hash: string) {
+  if (!salt || !hash) return !password;
+  const actual = scryptSync(password,salt,64);
+  const expected = Buffer.from(hash,'hex');
+  return actual.length === expected.length && timingSafeEqual(actual,expected);
 }
-function signLiveKitToken(apiKey:string,secret:string,identity:string,room:string){
- const now=Math.floor(Date.now()/1000);
- const header=b64({alg:'HS256',typ:'JWT'});
- const payload=b64({iss:apiKey,sub:identity,nbf:now-5,iat:now,exp:now+3600,video:{roomJoin:true,room,canPublish:true,canSubscribe:true,canPublishData:true}});
- const data=header+'.'+payload;
- const signature=createHmac('sha256',secret).update(data).digest('base64url');
- return data+'.'+signature;
+
+async function authorize(req: NextRequest) {
+  if (!(await isSocialFeatureEnabled('voiceEnabled',true))) return { error:json({ error:'Voice TG dinonaktifkan oleh admin.' },403) } as const;
+  if (!(await isSocialFeatureEnabled('livekitEnabled',false))) return { error:json({ error:'Server Voice Room belum diaktifkan oleh admin TG Launcher.' },403) } as const;
+  const user = await verifySocialIdentity(req);
+  if (!user) return { error:json({ error:'Token TG tidak valid.' },401) } as const;
+  if (!(await hasVoiceRoomEntitlement(user.uid))) return { error:json({ error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG Launcher.' },403) } as const;
+  return { user } as const;
 }
-export async function POST(req:NextRequest){
- const socialRequest=req.clone();
- const user=await verifySocialIdentity(req);if(!user)return NextResponse.json({error:'Token TG tidak valid'},{status:401});
- if(!(await isSocialFeatureEnabled('voiceEnabled',true))||!(await isSocialFeatureEnabled('livekitEnabled',false)))return NextResponse.json({error:'Voice TG belum diaktifkan oleh admin.'},{status:403});
- if(!(await hasVoiceRoomEntitlement(user.uid)))return NextResponse.json({error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG Launcher.'},{status:403});
- const configRows=await database()`SELECT value FROM app_settings WHERE key='social' LIMIT 1`;
- const config=(configRows[0]?.value||{}) as Record<string,any>;
- const serverUrl=String(config.livekitServerUrl||'').trim();
- let apiKey='',secret='';try{apiKey=config.livekitApiKeyEncrypted?decryptLiveKitSecret(String(config.livekitApiKeyEncrypted)):'';secret=config.livekitApiSecretEncrypted?decryptLiveKitSecret(String(config.livekitApiSecretEncrypted)):'';}catch(error){console.error('[tg-livekit-config-decrypt]',error);}
- if(!serverUrl||!apiKey||!secret)return NextResponse.json({error:'Konfigurasi LiveKit belum lengkap. Hubungi admin TG Launcher.'},{status:503});
- try{
-  const body=await req.json();const action=String(body.action||'join');
-  if(!['create','join'].includes(action))return NextResponse.json({error:'Aksi voice tidak didukung'},{status:400});
-  const result=await proxySocialRequest(socialRequest,'voice_rooms');
-  if(!result.ok)return result;
-  const payload=await result.json();
-  if(!payload?.success||!payload?.roomName)return NextResponse.json({error:payload?.error||'Gagal menyiapkan voice room'},{status:result.status||503});
-  const roomName=String(payload.roomName);
-  if (action === 'create') {
-   await mirrorCreatedVoiceRoom(payload, body, user.uid, user.username);
+
+export async function GET(req: NextRequest) {
+  const auth = await authorize(req);
+  if ('error' in auth) return auth.error;
+  try {
+    const { db } = firebaseAdminFirestore();
+    const [roomSnapshot,friendSnapshot] = await Promise.all([
+      db.collection('socialVoiceRooms').where('isActive','==',true).limit(100).get(),
+      db.collection('socialFriendships').where('participantUids','array-contains',auth.user.uid).limit(500).get(),
+    ]);
+    const friends = new Set<string>();
+    for (const doc of friendSnapshot.docs) {
+      const data = doc.data();
+      if (data.status !== 'accepted') continue;
+      const a = String(data.requester_id || data.requesterUid || '');
+      const b = String(data.addressee_id || data.addresseeUid || '');
+      const other = a === auth.user.uid ? b : b === auth.user.uid ? a : '';
+      if (other) friends.add(other);
+    }
+    const rooms = [];
+    for (const doc of roomSnapshot.docs) {
+      const data = doc.data();
+      const hostUid = String(data.createdBy || '');
+      const visibility = String(data.visibility || 'friends');
+      if (hostUid !== auth.user.uid && visibility === 'private') continue;
+      if (hostUid !== auth.user.uid && visibility === 'friends' && !friends.has(hostUid)) continue;
+      const [host,participantsSnapshot] = await Promise.all([
+        db.collection('socialProfiles').doc(hostUid).get(),
+        doc.ref.collection('participants').get(),
+      ]);
+      const hostProfile = host.data() || {};
+      const participants: Record<string,any> = {};
+      for (const participantDoc of participantsSnapshot.docs) {
+        const p = participantDoc.data();
+        const lastSeen = asDate(p.lastSeenAt);
+        if (lastSeen && Date.now()-lastSeen.getTime()>60_000) continue;
+        participants[participantDoc.id] = {
+          uid:participantDoc.id,username:String(p.username || 'Peserta'),
+          photoURL:String(p.photoURL || ''),verified:p.verified === true,
+          isPremium:p.isPremium === true,platform:String(p.platform || 'android'),
+          isAndroid:p.isAndroid !== false,lastSeen:lastSeen?.getTime() || Date.now(),
+        };
+      }
+      const createdAt = asDate(data.createdAt);
+      rooms.push({
+        id:doc.id,room_name:String(data.roomName || 'Voice Room'),
+        created_by:hostUid,host_name:String(data.hostName || hostProfile.username || 'Host'),
+        visibility,max_participants:Number(data.maxParticipants || 5),
+        created_at:createdAt?.toISOString() || new Date().toISOString(),
+        participants,participant_count:Object.keys(participants).length,
+        is_locked:Boolean(data.passwordHash),
+      });
+    }
+    rooms.sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at));
+    return json({ success:true,rooms });
+  } catch (error) {
+    console.error('[tg-social-firestore-voice-list]',error);
+    return json({ error:'Gagal memuat Voice Room TG.' },503);
   }
-  const token=signLiveKitToken(apiKey,secret,user.uid,roomName);
-  return NextResponse.json({success:true,serverUrl,roomId:payload.id||null,roomName,token,expiresIn:3600},{headers:{'Cache-Control':'no-store'}});
- }catch(error){console.error('[tg-social-voice-token]',error);return NextResponse.json({error:'Gagal membuat token voice TG'},{status:503});}
 }
-export async function GET(req:NextRequest){
- const user=await verifySocialIdentity(req);if(!user)return NextResponse.json({error:'Token TG tidak valid'},{status:401});
- if(!(await isSocialFeatureEnabled('voiceEnabled',true)))return NextResponse.json({error:'Voice TG dinonaktifkan oleh admin.'},{status:403});
- if(!(await isSocialFeatureEnabled('livekitEnabled',false)))return NextResponse.json({error:'Server Voice Room belum diaktifkan oleh admin TG Launcher.'},{status:403});
- if(!(await hasVoiceRoomEntitlement(user.uid)))return NextResponse.json({error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG.'},{status:403});
- const response = await proxySocialRequest(req,'voice_rooms');
- if (response.ok) {
-  const payload = await response.clone().json().catch(() => null);
-  await mirrorVoiceRooms(payload, user.uid);
- }
- return response;
+
+export async function POST(req: NextRequest) {
+  const auth = await authorize(req);
+  if ('error' in auth) return auth.error;
+  try {
+    const body = await req.json();
+    const action = String(body.action || 'join');
+    const { db } = firebaseAdminFirestore();
+    const config = await liveKitConfig();
+    if (!config.serverUrl || !config.apiKey || !config.secret) return json({ error:'Konfigurasi LiveKit belum lengkap. Hubungi admin TG Launcher.' },503);
+
+    if (action === 'create') {
+      const name = String(body.roomName || 'Voice Room').trim().slice(0,80) || 'Voice Room';
+      const visibility = ['public','friends','private'].includes(String(body.visibility)) ? String(body.visibility) : 'friends';
+      const maxParticipants = Math.max(2,Math.min(50,Number(body.maxParticipants) || 16));
+      const password = String(body.password || '').trim().slice(0,128);
+      const id = 'tg_' + randomBytes(12).toString('hex');
+      const roomName = 'tg-social-' + id;
+      const roomRef = db.collection('socialVoiceRooms').doc(id);
+      const profile = await getUserProfile(auth.user.uid);
+      const hostName = String(profile?.displayName || auth.user.username || 'Host').slice(0,32);
+      const salt = password ? randomBytes(16).toString('hex') : '';
+      const passwordHash = password ? scryptSync(password,salt,64).toString('hex') : '';
+      const participantRef = roomRef.collection('participants').doc(auth.user.uid);
+      await db.runTransaction(async (tx) => {
+        tx.create(roomRef,{
+          id,roomName:name,livekitRoomName:roomName,createdBy:auth.user.uid,hostName,
+          visibility,maxParticipants,isActive:true,
+          passwordSalt:salt,passwordHash,
+          createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),
+          schemaVersion:1,source:'firestore-primary',
+        });
+        tx.create(participantRef,{
+          uid:auth.user.uid,username:hostName,photoURL:'',
+          platform:'android',isAndroid:true,lastSeenAt:FieldValue.serverTimestamp(),
+          expiresAt:new Date(Date.now()+60_000),joinedAt:FieldValue.serverTimestamp(),
+        });
+      });
+      const token = signLiveKitToken(config.apiKey,config.secret,auth.user.uid,roomName);
+      return json({ success:true,serverUrl:config.serverUrl,roomId:id,roomName,token,expiresIn:3600 },201);
+    }
+
+    if (action === 'join') {
+      const roomId = String(body.roomId || body.roomName || '').trim();
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(roomId)) return json({ error:'ID voice room tidak valid.' },400);
+      const roomRef = db.collection('socialVoiceRooms').doc(roomId);
+      const roomSnapshot = await roomRef.get();
+      if (!roomSnapshot.exists || roomSnapshot.get('isActive') !== true) return json({ error:'Voice room tidak ditemukan atau sudah ditutup.' },404);
+      const room = roomSnapshot.data() || {};
+      const hostUid = String(room.createdBy || '');
+      const visibility = String(room.visibility || 'friends');
+      if (hostUid !== auth.user.uid && visibility === 'private') return json({ error:'Voice room ini bersifat pribadi.' },403);
+      if (hostUid !== auth.user.uid && visibility === 'friends' && !(await areFriends(auth.user.uid,hostUid))) return json({ error:'Voice room hanya untuk teman yang diterima.' },403);
+      const password = String(body.password || '').trim();
+      if (!passwordMatches(password,String(room.passwordSalt || ''),String(room.passwordHash || ''))) return json({ error:'Password voice room salah.' },403);
+      const participantRef = roomRef.collection('participants').doc(auth.user.uid);
+      let roomName = String(room.livekitRoomName || 'tg-social-'+roomId);
+      try {
+        await db.runTransaction(async (tx) => {
+          const [currentRoom,participants] = await Promise.all([
+            tx.get(roomRef),tx.get(roomRef.collection('participants')),
+          ]);
+          if (!currentRoom.exists || currentRoom.get('isActive') !== true) throw new Error('ROOM_CLOSED');
+          const now = Date.now();
+          let activeCount = 0;
+          for (const participant of participants.docs) {
+            const seen = asDate(participant.get('lastSeenAt'));
+            if (seen && now-seen.getTime()>60_000) tx.delete(participant.ref);
+            else activeCount += 1;
+          }
+          const alreadyJoined = participants.docs.some((doc) => doc.id === auth.user.uid);
+          const maximum = Math.max(2,Number(currentRoom.get('maxParticipants') || 16));
+          if (!alreadyJoined && activeCount >= maximum) throw new Error('ROOM_FULL');
+          tx.set(participantRef,{
+            uid:auth.user.uid,username:auth.user.username,photoURL:'',
+            platform:'android',isAndroid:true,lastSeenAt:FieldValue.serverTimestamp(),
+            expiresAt:new Date(now+60_000),joinedAt:FieldValue.serverTimestamp(),
+          },{ merge:true });
+          roomName = String(currentRoom.get('livekitRoomName') || 'tg-social-'+roomId);
+        });
+      } catch (error) {
+        if (error instanceof Error && error.message === 'ROOM_FULL') return json({ error:'Voice room sudah penuh.' },409);
+        if (error instanceof Error && error.message === 'ROOM_CLOSED') return json({ error:'Voice room sudah ditutup.' },404);
+        throw error;
+      }
+      const token = signLiveKitToken(config.apiKey,config.secret,auth.user.uid,roomName);
+      return json({ success:true,serverUrl:config.serverUrl,roomId,roomName,token,expiresIn:3600 });
+    }
+    return json({ error:'Aksi voice tidak didukung.' },400);
+  } catch (error) {
+    console.error('[tg-social-firestore-voice-post]',error);
+    return json({ error:'Gagal menyiapkan koneksi Voice Room.' },503);
+  }
 }
