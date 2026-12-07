@@ -1,64 +1,161 @@
-import { NextRequest,NextResponse } from 'next/server';
-import { randomBytes } from 'crypto';
-import { database,ensureSchema } from '@/lib/db';
-import { getCookieName,verifySession } from '@/lib/server';
-import { mirrorAuditLog, mirrorLicense, mirrorLicenseDevice, mirrorUserProfile, removeLicenseDevice } from '@/lib/firestore-shadow';
-export const runtime='nodejs';
-function makeKey(){const raw=randomBytes(8).toString('hex').toUpperCase();return raw.match(/.{4}/g)!.join('-');}
-export async function GET(req:NextRequest){
- if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{await ensureSchema();const rows=await database()`SELECT id,license_key,plan,status,max_uses,used_count,expires_at,duration_days,max_devices,user_id,activated_at,created_at,(SELECT count(*)::int FROM license_devices d WHERE d.license_id=license_keys.id) AS device_count,(SELECT COALESCE(json_agg(json_build_object('device_id',d.device_id,'device_name',d.device_name,'last_seen_at',d.last_seen_at) ORDER BY d.last_seen_at DESC),'[]'::json) FROM license_devices d WHERE d.license_id=license_keys.id) AS devices FROM license_keys ORDER BY created_at DESC LIMIT 300`;await Promise.all(rows.map(async(row:any)=>{await mirrorLicense(String(row.id),row);await Promise.all((row.devices||[]).map((d:any)=>mirrorLicenseDevice(String(row.id),String(d.device_id),{...d,user_id:row.user_id})));}));return NextResponse.json(rows);}
- catch(e:any){return NextResponse.json({error:e.message},{status:503});}
+import { createHash, randomBytes } from 'node:crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { firebaseAdminFirestore } from '@/lib/firebase-admin';
+import { appendAdminAuditLog } from '@/lib/firestore-repository';
+import { getCookieName, verifySession } from '@/lib/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function authorized(req: NextRequest) {
+  return verifySession(req.cookies.get(getCookieName())?.value);
 }
-export async function POST(req:NextRequest){
- if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{
-  await ensureSchema();const b=await req.json();
-  const days=b.durationDays===null?null:Number(b.durationDays),devices=Number(b.maxDevices||1),count=Number(b.maxUses||1);
-  if((days!==null&&(!Number.isInteger(days)||days<1||days>36500))||!Number.isInteger(devices)||devices<1||devices>20||!Number.isInteger(count)||count<1||count>1000)return NextResponse.json({error:'Durasi, batas perangkat, atau jumlah penggunaan tidak valid.'},{status:400});
-  const key=makeKey(),id=randomBytes(12).toString('hex');
-  const rows=await database()`INSERT INTO license_keys(id,license_key,plan,status,max_uses,used_count,duration_days,max_devices,tier) VALUES(${id},${key},'premium','unused',${count},0,${days},${devices},${b.tier==='lifetime'?'lifetime':days===null?'lifetime':days>=365?'yearly':days>=28?'monthly':'custom'}) RETURNING id,license_key,plan,status,max_uses,used_count,duration_days,max_devices,created_at`;
-  await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.create',${JSON.stringify({id,durationDays:days,maxDevices:devices,maxUses:count})}::jsonb)`;
-  await mirrorLicense(String(rows[0].id),rows[0]);await mirrorAuditLog('admin','license.create',{id,durationDays:days,maxDevices:devices,maxUses:count});
-  return NextResponse.json(rows[0],{status:201});
- }catch(e:any){return NextResponse.json({error:e.message},{status:400});}
+function deviceDocId(licenseId: string, deviceId: string) {
+  return createHash('sha256').update(licenseId + ':' + deviceId).digest('hex');
 }
-export async function PATCH(req:NextRequest){
- if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{await ensureSchema();const b=await req.json();if(!b.id||!['active','revoked','unused'].includes(b.status))return NextResponse.json({error:'Status lisensi tidak valid.'},{status:400});
- const current=await database()`SELECT id,user_id,used_count FROM license_keys WHERE id=${String(b.id)} LIMIT 1`;
- if(!current.length)return NextResponse.json({error:'Kode tidak ditemukan.'},{status:404});
- if(b.status==='unused'&&(current[0].user_id||Number(current[0].used_count||0)>0))return NextResponse.json({error:'Kode yang pernah digunakan tidak dapat direset ke status belum dipakai.'},{status:409});
- if(b.status==='active'&&!current[0].user_id)return NextResponse.json({error:'Kode belum pernah diaktifkan. Gunakan status belum dipakai.'},{status:409});
- const rows=await database()`UPDATE license_keys SET status=${b.status} WHERE id=${String(b.id)} RETURNING id,license_key,status,user_id`;
- if(!rows.length)return NextResponse.json({error:'Kode tidak ditemukan.'},{status:404});
- const license=rows[0];
- if(license.user_id){
-  if(b.status==='revoked'){
-   await database()`UPDATE profiles SET plan='free',updated_at=now() WHERE license_id=${license.id}`;
-   await database()`UPDATE licenses SET status='revoked' WHERE id=${license.id}`;
-  }else{
-   await database()`UPDATE profiles SET plan='premium',updated_at=now() WHERE license_id=${license.id} AND status='active' AND (expires_at IS NULL OR expires_at>now())`;
-   await database()`UPDATE licenses SET status='active' WHERE id=${license.id}`;
+function makeKey() {
+  return randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g)!.join('-');
+}
+function asIso(value: any) {
+  if (!value) return null;
+  if (typeof value?.toDate === 'function') return value.toDate().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
+}
+
+export async function GET(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const { db } = firebaseAdminFirestore();
+    const snapshot = await db.collection('licenseKeys').orderBy('createdAt','desc').limit(300).get();
+    const rows = await Promise.all(snapshot.docs.map(async (doc) => {
+      const data = doc.data();
+      const devices = await db.collection('licenseDevices').where('licenseId','==',doc.id).get();
+      return {
+        id:doc.id,license_key:'••••-••••-••••-••••',
+        plan:String(data.plan || 'premium'),status:String(data.status || 'unused'),
+        max_uses:Number(data.maxUses || 1),used_count:Number(data.usedCount || 0),
+        expires_at:asIso(data.expiresAt),duration_days:data.durationDays ?? null,
+        max_devices:Number(data.maxDevices || 1),user_id:data.userId || null,
+        activated_at:asIso(data.activatedAt),created_at:asIso(data.createdAt),
+        device_count:devices.size,
+        devices:devices.docs.map((item) => ({
+          device_id:String(item.get('deviceId') || ''),
+          device_name:String(item.get('deviceName') || ''),
+          last_seen_at:asIso(item.get('lastSeenAt')),
+        })),
+      };
+    }));
+    return NextResponse.json(rows,{ headers:{ 'Cache-Control':'no-store' } });
+  } catch (error) {
+    console.error('[admin/license-keys/firestore-get]',error);
+    return NextResponse.json({ error:'Data lisensi tidak dapat dimuat dari Firestore.' },{ status:503 });
   }
- }
- await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.status',${JSON.stringify({id:b.id,status:b.status})}::jsonb)`;
- await mirrorLicense(String(license.id),license);await mirrorAuditLog('admin','license.status',{id:b.id,status:b.status});
- if(license.user_id){const profiles=await database()`SELECT id,email,display_name,role,plan,status,expires_at,feature_overrides,limit_overrides,license_id,created_at,updated_at FROM profiles WHERE license_id=${license.id} LIMIT 1`;if(profiles[0])await mirrorUserProfile(String(profiles[0].id),profiles[0]);}
- return NextResponse.json({id:license.id,license_key:license.license_key,status:license.status});}catch(e:any){return NextResponse.json({error:e.message},{status:400});}
 }
 
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const body = await req.json();
+    const days = body.durationDays === null ? null : Number(body.durationDays);
+    const devices = Number(body.maxDevices || 1);
+    const count = Number(body.maxUses || 1);
+    if ((days !== null && (!Number.isInteger(days) || days < 1 || days > 36500)) ||
+        !Number.isInteger(devices) || devices < 1 || devices > 20 ||
+        !Number.isInteger(count) || count < 1 || count > 1000) {
+      return NextResponse.json({ error:'Durasi, batas perangkat, atau jumlah penggunaan tidak valid.' },{ status:400 });
+    }
+    const key = makeKey();
+    const id = randomBytes(12).toString('hex');
+    const fingerprint = createHash('sha256').update(key.replace(/-/g,'')).digest('hex');
+    const tier = body.tier === 'lifetime' ? 'lifetime' : days === null ? 'lifetime' : days >= 365 ? 'yearly' : days >= 28 ? 'monthly' : 'custom';
+    const { db } = firebaseAdminFirestore();
+    await db.collection('licenseKeys').doc(id).create({
+      id,keyFingerprint:fingerprint,plan:'premium',status:'unused',
+      maxUses:count,usedCount:0,durationDays:days,maxDevices:devices,
+      userId:null,expiresAt:null,activatedAt:null,createdAt:FieldValue.serverTimestamp(),
+      tier,source:'firestore-primary',schemaVersion:1,
+    });
+    await appendAdminAuditLog('admin','license.create',{ id,durationDays:days,maxDevices:devices,maxUses:count });
+    return NextResponse.json({
+      id,license_key:key,plan:'premium',status:'unused',max_uses:count,used_count:0,
+      duration_days:days,max_devices:devices,user_id:null,expires_at:null,activated_at:null,
+      tier,created_at:new Date().toISOString(),device_count:0,devices:[],
+    },{ status:201 });
+  } catch (error) {
+    console.error('[admin/license-keys/firestore-post]',error);
+    return NextResponse.json({ error:'Kode lisensi gagal dibuat di Firestore.' },{ status:503 });
+  }
+}
 
-export async function DELETE(req:NextRequest){
- if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{
-  await ensureSchema();
-  const b=await req.json();
-  if(!b.licenseId||!b.deviceId)return NextResponse.json({error:'Lisensi dan perangkat wajib dipilih.'},{status:400});
-  const rows=await database()`DELETE FROM license_devices WHERE license_id=${String(b.licenseId)} AND device_id=${String(b.deviceId)} RETURNING device_name`;
-  if(!rows.length)return NextResponse.json({error:'Perangkat tidak ditemukan.'},{status:404});
-  await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.device.release',${JSON.stringify({licenseId:b.licenseId,deviceName:rows[0].device_name})}::jsonb)`;
-  await removeLicenseDevice(String(b.licenseId),String(b.deviceId));await mirrorAuditLog('admin','license.device.release',{licenseId:b.licenseId,deviceName:rows[0].device_name});
-  return NextResponse.json({success:true,message:'Perangkat berhasil dilepas dari lisensi.'});
- }catch(e:any){return NextResponse.json({error:e.message},{status:400});}
+export async function PATCH(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const body = await req.json();
+    const id = String(body.id || '');
+    const status = String(body.status || '');
+    if (!/^[a-f0-9]{12,64}$/i.test(id) || !['active','revoked','unused'].includes(status)) {
+      return NextResponse.json({ error:'Status lisensi tidak valid.' },{ status:400 });
+    }
+    const { db } = firebaseAdminFirestore();
+    const licenseRef = db.collection('licenseKeys').doc(id);
+    let ownerUid = '';
+    await db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(licenseRef);
+      if (!snapshot.exists) throw new Error('LICENSE_NOT_FOUND');
+      const data = snapshot.data() || {};
+      ownerUid = String(data.userId || '');
+      if (status === 'unused' && (ownerUid || Number(data.usedCount || 0) > 0)) throw new Error('LICENSE_ALREADY_USED');
+      if (status === 'active' && !ownerUid) throw new Error('LICENSE_NOT_ACTIVATED');
+      tx.set(licenseRef,{ status,updatedAt:FieldValue.serverTimestamp() },{ merge:true });
+      if (ownerUid) {
+        const profileRef = db.collection('users').doc(ownerUid);
+        if (status === 'revoked') {
+          tx.set(profileRef,{ plan:'free',licenseId:null,updatedAt:FieldValue.serverTimestamp() },{ merge:true });
+          tx.set(db.collection('licenses').doc(id),{ status:'revoked',updatedAt:FieldValue.serverTimestamp() },{ merge:true });
+        } else {
+          tx.set(profileRef,{ plan:'premium',updatedAt:FieldValue.serverTimestamp() },{ merge:true });
+          tx.set(db.collection('licenses').doc(id),{ status:'active',updatedAt:FieldValue.serverTimestamp() },{ merge:true });
+        }
+      }
+      tx.set(db.collection('adminAuditLogs').doc(),{
+        actor:'admin',action:'license.status',detail:{ id,status },
+        eventAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      });
+    });
+    const updated = await licenseRef.get();
+    const data = updated.data() || {};
+    return NextResponse.json({ id,license_key:'••••-••••-••••-••••',status:data.status,user_id:data.userId || null });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'LICENSE_NOT_FOUND') return NextResponse.json({ error:'Kode tidak ditemukan.' },{ status:404 });
+    if (code === 'LICENSE_ALREADY_USED') return NextResponse.json({ error:'Kode yang pernah digunakan tidak dapat direset ke status belum dipakai.' },{ status:409 });
+    if (code === 'LICENSE_NOT_ACTIVATED') return NextResponse.json({ error:'Kode belum pernah diaktifkan. Gunakan status belum dipakai.' },{ status:409 });
+    console.error('[admin/license-keys/firestore-patch]',error);
+    return NextResponse.json({ error:'Status lisensi gagal diperbarui.' },{ status:503 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const body = await req.json();
+    const licenseId = String(body.licenseId || '');
+    const deviceId = String(body.deviceId || '');
+    if (!/^[a-f0-9]{12,64}$/i.test(licenseId) || !/^[a-f0-9]{64}$/i.test(deviceId)) {
+      return NextResponse.json({ error:'Lisensi dan perangkat wajib dipilih.' },{ status:400 });
+    }
+    const { db } = firebaseAdminFirestore();
+    const ref = db.collection('licenseDevices').doc(deviceDocId(licenseId,deviceId));
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return NextResponse.json({ error:'Perangkat tidak ditemukan.' },{ status:404 });
+    const deviceName = String(snapshot.get('deviceName') || '');
+    await ref.delete();
+    await appendAdminAuditLog('admin','license.device.release',{ licenseId,deviceName });
+    return NextResponse.json({ success:true,message:'Perangkat berhasil dilepas dari lisensi.' });
+  } catch (error) {
+    console.error('[admin/license-keys/firestore-delete]',error);
+    return NextResponse.json({ error:'Perangkat gagal dilepas dari lisensi.' },{ status:503 });
+  }
 }
