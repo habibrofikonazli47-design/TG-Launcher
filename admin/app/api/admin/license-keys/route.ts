@@ -2,7 +2,7 @@ import { NextRequest,NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { database,ensureSchema } from '@/lib/db';
 import { getCookieName,verifySession } from '@/lib/server';
-import { mirrorLicense, mirrorLicenseDevice, mirrorUserProfile, removeLicenseDevice } from '@/lib/firestore-shadow';
+import { mirrorAuditLog, mirrorLicense, mirrorLicenseDevice, mirrorUserProfile, removeLicenseDevice } from '@/lib/firestore-shadow';
 export const runtime='nodejs';
 function makeKey(){const raw=randomBytes(8).toString('hex').toUpperCase();return raw.match(/.{4}/g)!.join('-');}
 export async function GET(req:NextRequest){
@@ -19,7 +19,7 @@ export async function POST(req:NextRequest){
   const key=makeKey(),id=randomBytes(12).toString('hex');
   const rows=await database()`INSERT INTO license_keys(id,license_key,plan,status,max_uses,used_count,duration_days,max_devices,tier) VALUES(${id},${key},'premium','unused',${count},0,${days},${devices},${b.tier==='lifetime'?'lifetime':days===null?'lifetime':days>=365?'yearly':days>=28?'monthly':'custom'}) RETURNING id,license_key,plan,status,max_uses,used_count,duration_days,max_devices,created_at`;
   await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.create',${JSON.stringify({id,durationDays:days,maxDevices:devices,maxUses:count})}::jsonb)`;
-  await mirrorLicense(String(rows[0].id),rows[0]);
+  await mirrorLicense(String(rows[0].id),rows[0]);await mirrorAuditLog('admin','license.create',{id,durationDays:days,maxDevices:devices,maxUses:count});
   return NextResponse.json(rows[0],{status:201});
  }catch(e:any){return NextResponse.json({error:e.message},{status:400});}
 }
@@ -43,7 +43,7 @@ export async function PATCH(req:NextRequest){
   }
  }
  await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.status',${JSON.stringify({id:b.id,status:b.status})}::jsonb)`;
- await mirrorLicense(String(license.id),license);
+ await mirrorLicense(String(license.id),license);await mirrorAuditLog('admin','license.status',{id:b.id,status:b.status});
  if(license.user_id){const profiles=await database()`SELECT id,email,display_name,role,plan,status,expires_at,feature_overrides,limit_overrides,license_id,created_at,updated_at FROM profiles WHERE license_id=${license.id} LIMIT 1`;if(profiles[0])await mirrorUserProfile(String(profiles[0].id),profiles[0]);}
  return NextResponse.json({id:license.id,license_key:license.license_key,status:license.status});}catch(e:any){return NextResponse.json({error:e.message},{status:400});}
 }
@@ -58,7 +58,7 @@ export async function DELETE(req:NextRequest){
   const rows=await database()`DELETE FROM license_devices WHERE license_id=${String(b.licenseId)} AND device_id=${String(b.deviceId)} RETURNING device_name`;
   if(!rows.length)return NextResponse.json({error:'Perangkat tidak ditemukan.'},{status:404});
   await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','license.device.release',${JSON.stringify({licenseId:b.licenseId,deviceName:rows[0].device_name})}::jsonb)`;
-  await removeLicenseDevice(String(b.licenseId),String(b.deviceId));
+  await removeLicenseDevice(String(b.licenseId),String(b.deviceId));await mirrorAuditLog('admin','license.device.release',{licenseId:b.licenseId,deviceName:rows[0].device_name});
   return NextResponse.json({success:true,message:'Perangkat berhasil dilepas dari lisensi.'});
  }catch(e:any){return NextResponse.json({error:e.message},{status:400});}
 }
