@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { database, ensureSchema } from '@/lib/db';
+import { mirrorAppSetting } from '@/lib/firestore-shadow';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const defaults:any={
@@ -19,7 +20,7 @@ export async function GET(){
  try{
   await ensureSchema();
   const sql=database();
-  const rows=await sql`SELECT key,value FROM app_settings WHERE key IN ('general','game','runtimes','mods','renderer','recorder','ai','accounts','social','updates','appearance')`;
+  const rows=await sql`SELECT key,value,updated_by FROM app_settings WHERE key IN ('general','game','runtimes','mods','renderer','recorder','ai','accounts','social','updates','appearance')`;await Promise.all(rows.map((row:any)=>mirrorAppSetting(String(row.key),row.value,String(row.updated_by||'system'))));
   const config:any={...defaults};
   for(const row of rows){if(Object.prototype.hasOwnProperty.call(defaults,row.key)&&row.value&&typeof row.value==='object')config[row.key]={...defaults[row.key],...row.value};}
   // Publish only capabilities that the Android client currently implements.
