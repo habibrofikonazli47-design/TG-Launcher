@@ -19,7 +19,22 @@ export async function GET(req: NextRequest) {
       String(row.displayName || '').toLowerCase().includes(query) ||
       String(row.uid || '').toLowerCase().includes(query)
     ) : rows;
-    return NextResponse.json(filtered.slice(0,200));
+    const output = filtered.slice(0,200).map((row: any) => {
+      const expiry = row.expiresAt?.toDate ? row.expiresAt.toDate().toISOString()
+        : row.expiresAt ? new Date(row.expiresAt).toISOString() : null;
+      return {
+        id:String(row.uid || ''),
+        email:String(row.email || ''),
+        display_name:String(row.displayName || ''),
+        role:String(row.role || 'user'),
+        plan:String(row.plan || 'free'),
+        status:String(row.status || 'active'),
+        expires_at:expiry,
+        feature_overrides:row.featureOverrides ?? row.feature_overrides ?? null,
+        limit_overrides:row.limitOverrides ?? row.limit_overrides ?? {},
+      };
+    });
+    return NextResponse.json(output);
   } catch (error) {
     console.error('[admin/users/firestore-get]', error);
     return NextResponse.json({ error:'Pengguna tidak dapat dimuat dari Firestore.' }, { status:503 });
