@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { verifySocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
@@ -15,7 +15,7 @@ function participants(data: any): string[] {
   if (Array.isArray(data.participantUids)) return data.participantUids.map(String);
   return [String(data.requester_id || data.requesterUid || ''),String(data.addressee_id || data.addresseeUid || '')].filter(Boolean);
 }
-function normalized(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot) {
+function normalized(doc: QueryDocumentSnapshot | DocumentSnapshot) {
   const data = doc.data() || {};
   return {
     id:Number(data.id || doc.id),
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         last_seen_at:online.lastSeenAt?.toDate ? online.lastSeenAt.toDate().toISOString() : p.lastSeenAt?.toDate ? p.lastSeenAt.toDate().toISOString() : null,
       }];
     }));
-    const byId = new Map(profiles);
+    const byId = new Map<string, any>(profiles as [string, any][]);
     const items = links.filter((row) => row.status !== 'blocked').map((row) => ({
       ...row,
       ...(byId.get(row.requester_id === user.uid ? row.addressee_id : row.requester_id) || {}),
