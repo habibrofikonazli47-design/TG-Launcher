@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   const roomId = String(body.roomId || '');
   const action = String(body.action || '');
   const ctx = await roomContext(req,roomId);
-  if ('error' in ctx) return ctx.error;
+  if (!ctx.ok) return ctx.response;
   try {
     if (action === 'heartbeat') {
       await ctx.participantRef.set({
