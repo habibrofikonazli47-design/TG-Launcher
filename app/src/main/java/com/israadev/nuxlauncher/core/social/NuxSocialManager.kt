@@ -762,7 +762,7 @@ object NuxSocialManager {
         chatJob = scope.launch {
             while (isActive) {
                 fetchChatMessages(chatId)
-                _isFriendTyping.value = false
+                fetchFriendTypingStatus(friendUid)
                 delay(1800)
             }
         }
@@ -809,42 +809,36 @@ object NuxSocialManager {
         }
     }
 
-    private suspend fun fetchFriendTypingStatus(chatId: String, friendUid: String) = withContext(Dispatchers.IO) {
-        val token = getAuthToken()
+    private suspend fun fetchFriendTypingStatus(friendUid: String) = withContext(Dispatchers.IO) {
         try {
-            val url = buildUrl("shared_social/typing/$chatId/$friendUid", token)
-            val resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-            val body = resp.body?.string() ?: ""
-            resp.close()
-            _isFriendTyping.value = body.trim() == "true"
-        } catch (_: Exception) {
+            val token = getAuthToken() ?: return@withContext
+            val encoded = java.net.URLEncoder.encode(friendUid, "UTF-8")
+            val result = AuthService.getApi("/api/social/typing?friendUid=$encoded", bearerToken = token)
+            val root = JSONObject(result.getOrElse { throw it })
+            _isFriendTyping.value = root.optBoolean("typing", false)
+        } catch (e: Exception) {
+            Log.w(TAG, "TG Social typing status sync failed", e)
             _isFriendTyping.value = false
         }
     }
 
     fun setMyTyping(isTyping: Boolean) {
-        val myUid = getCurrentUser()?.uid ?: return
         val friend = _activeChatFriend.value ?: return
-        val chatId = if (myUid < friend.uid) "${myUid}_${friend.uid}" else "${friend.uid}_${myUid}"
-
         typingJob?.cancel()
         typingJob = scope.launch {
-            val token = getAuthToken()
             try {
-                val url = buildUrl("shared_social/typing/$chatId/$myUid", token)
-                val req = if (isTyping) {
-                    Request.Builder().url(url).put("true".toRequestBody(JSON_MEDIA)).build()
-                } else {
-                    Request.Builder().url(url).delete().build()
+                val token = getAuthToken() ?: return@launch
+                val payload = JSONObject()
+                    .put("friendUid", friend.uid)
+                    .put("typing", isTyping)
+                    .toString()
+                val result = AuthService.postApi("/api/social/typing", payload, bearerToken = token)
+                if (result.isFailure) {
+                    Log.w(TAG, "TG Social typing update failed", result.exceptionOrNull())
                 }
-                client.newCall(req).execute().close()
-
-                if (isTyping) {
-                    delay(2500)
-                    val resetReq = Request.Builder().url(url).delete().build()
-                    client.newCall(resetReq).execute().close()
-                }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w(TAG, "TG Social typing update failed", e)
+            }
         }
     }
 
