@@ -1,0 +1,75 @@
+# TG Launcher Firebase / Firestore Migration Plan
+
+## Current production architecture (audited from main)
+
+- **Firebase Authentication**: Android users authenticate with Firebase ID tokens. The Next.js admin backend verifies those tokens through Firebase Identity Toolkit.
+- **Neon**: remains the primary database for admin configuration, account plans, entitlements, license keys, and admin-managed settings.
+- **Supabase**: remains the active TG Social data backend. The Next.js API proxies authenticated requests to the `tg-social-api` Edge Function.
+- **Firebase Firestore**: project `tg-launcher-d0912`, default database in `asia-southeast2`. Firebase Admin SDK connectivity is verified from Vercel. The database currently has zero collections.
+- **Legacy Firebase Realtime Database**: Android `NuxSocialManager` still references `nux-production-default-rtdb.asia-southeast1.firebasedatabase.app` for selected legacy Social paths.
+
+## Existing Social API coverage
+
+The Supabase Edge Function already implements:
+- `profile`
+- `friends`
+- `search`
+- `presence`
+- `messages`
+- `voice_rooms`
+- `world_invites`
+
+Next.js routes proxy several of these operations. The Android client already uses the Next.js/Supabase path for friends, search, presence, chat messages, and world-invite operations.
+
+## Remaining legacy RTDB dependencies in Android
+
+The current `NuxSocialManager.kt` still contains direct RTDB requests for:
+- Legacy profile lookup/fallback and profile mirror writes
+- Typing indicators
+- Voice-room metadata and participant records
+- Voice-room chat messages and participant heartbeats
+
+These must not be redirected to Firestore by changing only the hostname. Their data shapes, access checks, ordering, heartbeat behavior, and client polling semantics need an explicit replacement.
+
+## Proposed Firestore collection layout (target design; not deployed)
+
+- `socialProfiles/{uid}`
+- `socialPresence/{uid}`
+- `socialFriendships/{friendshipId}`
+- `socialConversations/{conversationId}/messages/{messageId}`
+- `socialConversations/{conversationId}/typing/{uid}`
+- `socialVoiceRooms/{roomId}`
+- `socialVoiceRooms/{roomId}/participants/{uid}`
+- `socialVoiceRooms/{roomId}/messages/{messageId}`
+
+All writes should initially go through authenticated server-side API routes using Firebase Admin SDK. Firestore client rules should remain deny-by-default until each access pattern has been reviewed. Never expose service-account credentials in the Android APK.
+
+## Safe migration sequence
+
+1. Keep current Neon and Supabase production paths running.
+2. Add and test Firestore server-side repository helpers and authenticated endpoints in parallel; do not switch Android traffic yet.
+3. Add schema validation, ownership checks, friend visibility checks, bounded queries, and rate limits.
+4. Migrate one data domain at a time, starting with the legacy typing indicator or profile mirror; verify reads and writes before switching its Android caller.
+5. Migrate voice-room participants/messages only after the replacement preserves room entitlement, visibility, participant limits, heartbeat cleanup, and LiveKit token authorization.
+6. Backfill legacy data only where required and after validating export/import counts. Do not delete the source database during verification.
+7. Run Android integration tests for login, friends, chat, presence, voice rooms, and background behavior.
+8. Retire old RTDB paths only after production telemetry confirms no remaining clients depend on them.
+
+## Domain configuration findings
+
+- The canonical admin/API domain is `https://tg-launcher-admin-sigma.vercel.app`.
+- Android authentication and entitlement APIs already use this canonical domain.
+- The update endpoint already uses this canonical domain.
+- `NuxConfig.SERVER_BASE_URL` defaults to this domain in Gradle, but its derived `/upload/image` and `/android-key` paths do not currently correspond to routes found in the admin API tree. Do not treat those paths as valid merely because the host is correct.
+- The LiveKit token route exists at `/api/social/voice/token`; the Android voice manager calls this route.
+- Keep the canonical domain centralized and verify every path before changing production build configuration.
+
+## Current verification
+
+The protected Firebase Admin diagnostic endpoint successfully returned:
+- `connected: true`
+- `projectId: tg-launcher-d0912`
+- `databaseId: (default)`
+- `collectionCount: 0`
+
+This confirms server connectivity only. It does not mean Social data has been migrated to Firestore.
