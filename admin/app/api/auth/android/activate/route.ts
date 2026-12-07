@@ -108,9 +108,10 @@ export async function POST(req: NextRequest) {
       return { success:true };
     });
 
+    const responseExpiry = finalExpiry as Date | null;
     return NextResponse.json({
       ...result,isActivated:true,tier,
-      expiresAt:finalExpiry ? finalExpiry.toISOString() : 'lifetime',
+      expiresAt:responseExpiry ? responseExpiry.toISOString() : 'lifetime',
       message:'Premium berhasil diaktifkan.',
     },{ headers:{ 'Cache-Control':'no-store' } });
   } catch (error) {
