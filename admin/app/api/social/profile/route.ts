@@ -29,7 +29,19 @@ export async function GET(req: NextRequest) {
   if (!user) return json({ error:'Token TG tidak valid.' },401);
   try {
     const { db } = firebaseAdminFirestore();
-    const ref = db.collection('socialProfiles').doc(user.uid);
+    const targetUid = String(req.nextUrl.searchParams.get('uid') || user.uid);
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(targetUid)) return json({ error:'ID pengguna tidak valid.' },400);
+    if (targetUid !== user.uid) {
+      const links = await db.collection('socialFriendships').where('participantUids','array-contains',user.uid).limit(500).get();
+      const allowed = links.docs.some((doc) => {
+        const data = doc.data();
+        const a = String(data.requester_id || data.requesterUid || '');
+        const b = String(data.addressee_id || data.addresseeUid || '');
+        return data.status === 'accepted' && ((a === user.uid && b === targetUid) || (a === targetUid && b === user.uid));
+      });
+      if (!allowed) return json({ error:'Profil hanya dapat dilihat oleh teman yang sudah diterima.' },403);
+    }
+    const ref = db.collection('socialProfiles').doc(targetUid);
     let snapshot = await ref.get();
     if (!snapshot.exists) {
       const username = user.username || 'TG Player';
@@ -53,7 +65,12 @@ export async function GET(req: NextRequest) {
       });
       snapshot = await ref.get();
     }
-    return json({ success:true, profile:publicProfile(user.uid,snapshot.data() || {}) });
+    const account = await db.collection('users').doc(targetUid).get();
+    const accountData = account.data() || {};
+    const publicData = publicProfile(targetUid,snapshot.data() || {}) as any;
+    publicData.isPremium = accountData.plan === 'premium' && accountData.status === 'active';
+    publicData.isVerified = snapshot.get('verified') === true;
+    return json({ success:true, profile:publicData });
   } catch (error) {
     console.error('[tg-social-firestore-profile-get]',error);
     return json({ error:'Profil Social sementara tidak tersedia.' },503);
