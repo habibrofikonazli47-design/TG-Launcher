@@ -30,8 +30,12 @@ export function firebaseAdminFirestore(): { app: App; db: Firestore } {
       firebaseApp = getApp('tg-launcher-firestore');
     } else {
       const serviceAccount = serviceAccountFromEnv();
+      const projectId = String(serviceAccount.project_id);
       firebaseApp = initializeApp(
-        { credential: cert(serviceAccount as Parameters<typeof cert>[0]) },
+        {
+          credential: cert(serviceAccount as Parameters<typeof cert>[0]),
+          projectId,
+        },
         'tg-launcher-firestore',
       );
     }
