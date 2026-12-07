@@ -49,6 +49,8 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 ## Current implementation boundaries
 
 - Firestore Admin SDK connectivity is available through `admin/lib/firebase-admin.ts`.
+- `admin/lib/firestore-shadow.ts` provides best-effort, server-only shadow writes for `users/{uid}`, `plans/{planCode}`, and `appSettings/{key}`. The admin users/plans/settings routes mirror the rows they read from Neon and mirror successful admin updates. Neon remains authoritative; these writes are not a read cutover or proof of parity.
+- Shadow writes include `_migration.source = neon`, schema version, and a server timestamp. They preserve the source record ID. Settings values may include encrypted LiveKit credential fields; plaintext credentials are never added by the mirror helper. Firestore access remains server-side and client rules remain deny-by-default.
 - `/api/social/typing` already uses Firestore for typing documents.
 - Profile, friends, search, presence, messages, and world-invite operations still include Supabase/Neon paths. Voice-room list/create API requests now perform best-effort Firestore metadata shadow writes after existing Neon entitlement and Supabase authorization checks; Supabase remains authoritative.
 - Android `NuxSocialManager.kt` still has direct legacy RTDB reads/writes for profile fallback/mirroring and voice-room metadata, participants, heartbeat, cleanup, and voice-room messages. Current password checks and participant capacity checks are client-side; they must be moved to server enforcement before Firestore cutover.
