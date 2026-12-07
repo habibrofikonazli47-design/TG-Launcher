@@ -44,7 +44,7 @@ async function proxyWorldInvite(req: NextRequest) {
         const invitations = Array.isArray(payload?.invitations) ? payload.invitations : [];
         await Promise.all([
           ...hosted.map((session: any) => mirrorWorldInvite(session, user.uid)),
-          ...invitations.map((session: any) => mirrorWorldInvite(session, user.uid, user.uid, 'invited')),
+          ...invitations.map((session: any) => mirrorWorldInvite(session, user.uid)),
         ]);
       } else {
         const action = String(body?.action || '');
