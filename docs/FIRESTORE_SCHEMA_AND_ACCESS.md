@@ -61,3 +61,29 @@ The checked-in `firestore.rules` file is a source-controlled safety baseline onl
 ## Cutover gate
 
 No source database may be disabled or deleted until all data domains have a tested Firestore implementation, source/destination reconciliation is clean, Android integration tests pass, production telemetry shows no legacy traffic, and the rollback window has ended.
+
+## Voice Room API contract before RTDB retirement
+
+The existing /api/social/voice/token route is a LiveKit token route and currently proxies room create/join/list operations to the existing Social backend. It must not be overloaded with arbitrary Firestore access or treated as a replacement for all RTDB calls.
+
+The migration should expose authenticated server operations with the following responsibilities. Exact route names may follow the existing API conventions, but Android must never receive Firestore Admin credentials or write room documents directly.
+
+| Operation | Request data accepted from Android | Server-derived / enforced behavior | Firestore effect |
+|---|---|---|---|
+| List rooms | Optional bounded page cursor | Verify user, Social/Voice feature switches, entitlement and room visibility | Read active room summaries only; never include password hashes |
+| Create room | Room name, visibility, max participant setting, optional password | Derive host UID/name; validate entitlement, allowed visibility, capacity bounds and password policy | Create room and host participant atomically or through a staged operation with compensation |
+| Join room | Room ID and password only when lock is enabled | Derive UID; verify visibility/friendship, room active state, entitlement, password hash and capacity inside a transaction | Add/update participant and server heartbeat atomically |
+| Heartbeat | Room ID | Derive UID; confirm active membership; ignore client timestamps | Update server timestamp and expiry |
+| Leave room | Room ID | Derive UID; confirm membership; decide host transfer/room close according to explicit policy | Remove participant; close room only when policy requires |
+| Read room messages | Room ID and bounded cursor/page size | Verify active membership and enforce retention window | Read ordered message page |
+| Send room message | Room ID and text | Derive sender UID/name/avatar and timestamp; validate length, membership and rate limit | Append message with server timestamp and stable idempotency key |
+| Issue LiveKit token | Room ID and requested role only | Re-check entitlement, active room membership, room state and allowed publish/subscribe permissions | No Firestore mutation required; issue short-lived LiveKit token |
+
+### Required error and retry behavior
+
+- Use explicit 401 for missing/invalid Firebase identity, 403 for feature/entitlement/visibility denial, 404 for unavailable or non-visible rooms, 409 for capacity/state conflicts, 400 for invalid payloads, and 429 for rate limits.
+- Return stable room/message IDs and server timestamps. Android retries must not create duplicate rooms, participants, or messages.
+- Room creation must not leave an active Social/Firestore room without a host participant. Prefer a Firestore transaction for Firestore-owned state; if a cross-system staged operation is temporarily required, mark the room pending until all required steps succeed and compensate on failure.
+- Keep LiveKit token issuance separate from room chat and participant heartbeat operations. Never infer media authorization merely from possession of a room ID.
+- Do not switch Android call sites until every operation above is implemented and tested against the existing UI lifecycle, background behavior, and room polling cadence.
+- Current production entitlement checks still read Neon and room metadata still proxies the Social backend. Keep those checks intact until the Neon source project is restored and the authoritative account/entitlement data has been migrated and reconciled.
