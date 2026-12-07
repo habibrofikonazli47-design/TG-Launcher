@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Firestore } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
-import { verifySocialIdentity } from '@/lib/social-auth';
+import { verifySocialIdentity, type SocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
 
 export const runtime = 'nodejs';
@@ -33,16 +33,16 @@ async function isFriend(db: Firestore,uid: string,otherUid: string) {
     return data.status === 'accepted' && ((a === uid && b === otherUid) || (a === otherUid && b === uid));
   });
 }
-async function identity(req: NextRequest) {
-  if (!(await isSocialFeatureEnabled('worldInvitesEnabled',false))) return { error:json({ error:'Fitur undangan dunia privat belum diaktifkan.' },403) } as const;
+type IdentityResult = { ok:true; user:SocialIdentity } | { ok:false; response:NextResponse };
+async function identity(req: NextRequest): Promise<IdentityResult> {
+  if (!(await isSocialFeatureEnabled('worldInvitesEnabled',false))) return { ok:false,response:json({ error:'Fitur undangan dunia privat belum diaktifkan.' },403) };
   const user = await verifySocialIdentity(req);
-  if (!user) return { error:json({ error:'Token TG tidak valid.' },401) } as const;
-  return { user } as const;
+  if (!user) return { ok:false,response:json({ error:'Token TG tidak valid.' },401) };
+  return { ok:true,user };
 }
-
 export async function GET(req: NextRequest) {
   const auth = await identity(req);
-  if ('error' in auth) return auth.error;
+  if (!auth.ok) return auth.response;
   try {
     const { db } = firebaseAdminFirestore();
     const now = new Date();
