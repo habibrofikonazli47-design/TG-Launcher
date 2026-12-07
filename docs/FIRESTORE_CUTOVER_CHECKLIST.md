@@ -44,6 +44,10 @@ The historical TG Launcher Neon production project recorded in earlier setup wor
 
 The active TG Social Supabase project `fhwsyrabtglrsdrdbzae` is healthy; its inspected public Social tables currently report zero rows. This is only a table inventory, not proof that RTDB has no remaining records. The separate Supabase project `adp` is inactive and must not be modified as part of this cutover without a fresh source-of-truth check.
 
+## Supabase Edge Function parity blocker (2026-12-08)
+
+A read-only inspection of the active `tg-social-api` Edge Function on project `fhwsyrabtglrsdrdbzae` reports version 7. Its deployed World Invite handler includes an `accept_session` action that is absent from the current migration-branch source. The active function and branch source are therefore not yet proven equivalent. Do not deploy the branch copy over the active function until all live actions, request/response shapes, authorization checks, and Android callers have been reconciled and tested. The migration-branch World Invite GET response now exposes `memberStatus` so Firestore shadows can preserve invited/accepted/joined state; this source change is not active until a reviewed Edge Function deployment is approved.
+
 ## Android legacy RTDB dependency audit (2026-12-08)
 
 A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` confirms direct RTDB calls remain for legacy profile lookup/fallback and `photoURL` mirroring, plus voice-room metadata, participant heartbeats/cleanup, and voice-room messages. Typing indicators already use `/api/social/typing`; profile and presence already use `/api/social/profile` and `/api/social/presence` (currently Supabase-authoritative with Firestore shadow writes). Do not remove the RTDB base URL or switch the remaining calls until equivalent authenticated Firestore endpoints, authorization checks, and runtime parity tests exist.
