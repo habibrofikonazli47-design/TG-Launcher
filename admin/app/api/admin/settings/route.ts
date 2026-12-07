@@ -69,8 +69,13 @@ export async function PUT(req: NextRequest) {
       if (Object.prototype.hasOwnProperty.call(value, key)) clean[key] = value[key];
     }
     if (category === 'accounts') {
-      clean.otpEnabled = false;
-      clean.otpRequireEmailVerification = false;
+      const otpEnabled = clean.otpEnabled === true;
+      const requireVerification = clean.otpRequireEmailVerification === true;
+      if (otpEnabled && (!process.env.RESEND_API_KEY || !process.env.OTP_FROM_EMAIL)) {
+        return NextResponse.json({ error:'OTP belum dapat diaktifkan. Tambahkan RESEND_API_KEY dan OTP_FROM_EMAIL di Vercel terlebih dahulu.' },{ status:400 });
+      }
+      clean.otpEnabled = otpEnabled;
+      clean.otpRequireEmailVerification = otpEnabled && requireVerification;
     }
     if (category === 'general') {
       for (const key of ['premiumPurchaseUrl','premiumMonthlyPurchaseUrl','premiumYearlyPurchaseUrl','premiumLifetimePurchaseUrl']) {
