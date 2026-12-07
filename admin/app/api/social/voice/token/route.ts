@@ -1,4 +1,6 @@
 import { NextRequest,NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { createHmac,randomUUID } from 'node:crypto';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
 import { proxySocialRequest } from '@/lib/social-supabase';
@@ -22,6 +24,59 @@ async function hasVoiceRoomEntitlement(uid:string){
  // has not yet been backfilled with the voice_rooms feature key.
  if(overrides.length>0)return features.includes('voice_rooms');
  return profile.plan==='premium' || features.includes('voice_rooms');
+}
+async function mirrorVoiceRooms(payload: any, uid: string) {
+ try {
+  const rooms = Array.isArray(payload?.rooms) ? payload.rooms : [];
+  if (!rooms.length) return;
+  const { db } = firebaseAdminFirestore();
+  const batch = db.batch();
+  for (const room of rooms.slice(0, 100)) {
+   const id = String(room?.id || '').trim();
+   if (!id) continue;
+   batch.set(db.collection('socialVoiceRooms').doc(id), {
+    id,
+    roomName: String(room.room_name || '').trim().slice(0, 80),
+    createdBy: String(room.created_by || ''),
+    hostName: String(room.host_name || '').trim().slice(0, 32),
+    visibility: ['public', 'friends', 'private'].includes(String(room.visibility)) ? String(room.visibility) : 'friends',
+    maxParticipants: Math.max(2, Math.min(50, Number(room.max_participants) || 16)),
+    isActive: true,
+    sourceCreatedAt: room.created_at || null,
+    shadowUpdatedAt: FieldValue.serverTimestamp(),
+    schemaVersion: 1,
+    migrationSource: 'supabase-voice-room-shadow',
+   }, { merge: true });
+  }
+  await batch.commit();
+ } catch (error) {
+  // Keep the live Supabase/RTDB voice flow available if Firestore is unavailable.
+  console.error('[tg-social-firestore-voice-room-shadow]', { uid, error });
+ }
+}
+async function mirrorCreatedVoiceRoom(payload: any, requestBody: any, uid: string, username: string) {
+ try {
+  const id = String(payload?.id || '').trim();
+  if (!id) return;
+  const { db } = firebaseAdminFirestore();
+  await db.collection('socialVoiceRooms').doc(id).set({
+   id,
+   roomName: String(requestBody?.roomName || 'Voice Room').trim().slice(0, 80),
+   livekitRoomName: String(payload?.roomName || ''),
+   createdBy: uid,
+   hostName: username,
+   visibility: ['public', 'friends', 'private'].includes(String(requestBody?.visibility)) ? String(requestBody.visibility) : 'friends',
+   maxParticipants: Math.max(2, Math.min(50, Number(requestBody?.maxParticipants) || 16)),
+   isActive: true,
+   createdAt: FieldValue.serverTimestamp(),
+   shadowUpdatedAt: FieldValue.serverTimestamp(),
+   schemaVersion: 1,
+   migrationSource: 'supabase-voice-room-shadow',
+  }, { merge: true });
+ } catch (error) {
+  // Firestore is a shadow destination only in this phase.
+  console.error('[tg-social-firestore-voice-room-create-shadow]', { uid, error });
+ }
 }
 function signLiveKitToken(apiKey:string,secret:string,identity:string,room:string){
  const now=Math.floor(Date.now()/1000);
@@ -49,6 +104,10 @@ export async function POST(req:NextRequest){
   const payload=await result.json();
   if(!payload?.success||!payload?.roomName)return NextResponse.json({error:payload?.error||'Gagal menyiapkan voice room'},{status:result.status||503});
   const roomName=String(payload.roomName);
+  if (action === 'create') {
+   const requestBody = await socialRequest.clone().json().catch(() => ({}));
+   await mirrorCreatedVoiceRoom(payload, requestBody, user.uid, user.username);
+  }
   const token=signLiveKitToken(apiKey,secret,user.uid,roomName);
   return NextResponse.json({success:true,serverUrl,roomId:payload.id||null,roomName,token,expiresIn:3600},{headers:{'Cache-Control':'no-store'}});
  }catch(error){console.error('[tg-social-voice-token]',error);return NextResponse.json({error:'Gagal membuat token voice TG'},{status:503});}
@@ -58,5 +117,10 @@ export async function GET(req:NextRequest){
  if(!(await isSocialFeatureEnabled('voiceEnabled',true)))return NextResponse.json({error:'Voice TG dinonaktifkan oleh admin.'},{status:403});
  if(!(await isSocialFeatureEnabled('livekitEnabled',false)))return NextResponse.json({error:'Server Voice Room belum diaktifkan oleh admin TG Launcher.'},{status:403});
  if(!(await hasVoiceRoomEntitlement(user.uid)))return NextResponse.json({error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG.'},{status:403});
- return proxySocialRequest(req,'voice_rooms');
+ const response = await proxySocialRequest(req,'voice_rooms');
+ if (response.ok) {
+  const payload = await response.clone().json().catch(() => null);
+  await mirrorVoiceRooms(payload, user.uid);
+ }
+ return response;
 }
