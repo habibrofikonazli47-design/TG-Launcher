@@ -53,11 +53,10 @@ async function ensureProfile(uid: string,email: string,displayName: string) {
   let profile = await getUserProfile(uid);
   if (!profile) {
     const matching = await db.collection('users').where('email','==',email).limit(1).get();
+    let migratedFromId = '';
     if (!matching.empty) {
       profile = { ...matching.docs[0].data(),uid,email };
-      if (matching.docs[0].id !== uid) {
-        await db.collection('users').doc(matching.docs[0].id).delete();
-      }
+      if (matching.docs[0].id !== uid) migratedFromId = matching.docs[0].id;
     } else {
       const settings = await getAppSettings(['general']);
       profile = {
@@ -68,6 +67,7 @@ async function ensureProfile(uid: string,email: string,displayName: string) {
       };
     }
     await setUserProfile(uid,profile);
+    if (migratedFromId) await db.collection('users').doc(migratedFromId).delete();
   } else {
     profile = {
       ...profile,email,
