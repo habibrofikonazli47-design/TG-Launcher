@@ -17,7 +17,7 @@ function deviceDocId(licenseId: string, deviceId: string) {
 function makeKey() {
   return randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g)!.join('-');
 }
-function asIso(value: any) {
+function asDate(value: any): Date | null {\n  if (!value) return null;\n  if (typeof value?.toDate === 'function') return value.toDate();\n  const parsed = new Date(value);\n  return Number.isFinite(parsed.getTime()) ? parsed : null;\n}\nfunction asIso(value: any) {
   if (!value) return null;
   if (typeof value?.toDate === 'function') return value.toDate().toISOString();
   if (value instanceof Date) return value.toISOString();
@@ -107,7 +107,7 @@ export async function PATCH(req: NextRequest) {
       const data = snapshot.data() || {};
       ownerUid = String(data.userId || '');
       if (status === 'unused' && (ownerUid || Number(data.usedCount || 0) > 0)) throw new Error('LICENSE_ALREADY_USED');
-      if (status === 'active' && !ownerUid) throw new Error('LICENSE_NOT_ACTIVATED');
+      if (status === 'active' && !ownerUid) throw new Error('LICENSE_NOT_ACTIVATED');\n      const expiry = asDate(data.expiresAt);\n      if (status === 'active' && expiry && expiry.getTime() <= Date.now()) throw new Error('LICENSE_EXPIRED');
       tx.set(licenseRef,{ status,updatedAt:FieldValue.serverTimestamp() },{ merge:true });
       if (ownerUid) {
         const profileRef = db.collection('users').doc(ownerUid);
@@ -131,7 +131,7 @@ export async function PATCH(req: NextRequest) {
     const code = error instanceof Error ? error.message : '';
     if (code === 'LICENSE_NOT_FOUND') return NextResponse.json({ error:'Kode tidak ditemukan.' },{ status:404 });
     if (code === 'LICENSE_ALREADY_USED') return NextResponse.json({ error:'Kode yang pernah digunakan tidak dapat direset ke status belum dipakai.' },{ status:409 });
-    if (code === 'LICENSE_NOT_ACTIVATED') return NextResponse.json({ error:'Kode belum pernah diaktifkan. Gunakan status belum dipakai.' },{ status:409 });
+    if (code === 'LICENSE_NOT_ACTIVATED') return NextResponse.json({ error:'Kode belum pernah diaktifkan. Gunakan status belum dipakai.' },{ status:409 });\n    if (code === 'LICENSE_EXPIRED') return NextResponse.json({ error:'Lisensi yang sudah kedaluwarsa tidak dapat diaktifkan kembali.' },{ status:409 });
     console.error('[admin/license-keys/firestore-patch]',error);
     return NextResponse.json({ error:'Status lisensi gagal diperbarui.' },{ status:503 });
   }
