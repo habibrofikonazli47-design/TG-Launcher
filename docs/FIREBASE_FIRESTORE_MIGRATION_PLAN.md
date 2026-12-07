@@ -83,3 +83,28 @@ The protected Firebase Admin diagnostic endpoint successfully returned:
 - `collectionCount: 0`
 
 This confirms server connectivity only. It does not mean Social data has been migrated to Firestore.
+
+## Detailed Android RTDB call-site inventory (2026-12-08)
+
+A follow-up read-only pass mapped the remaining calls in `NuxSocialManager.kt` to their owning methods and logical paths. This is an implementation checklist, not permission to change the production data source.
+
+| Android method / flow | Current RTDB path(s) | Replacement requirement |
+|---|---|---|
+| `fetchUserProfile(uid, token)` | `shared_social/public_profiles/{uid}`, then legacy `android/users/{uid}/profile`, `windows/users/{uid}/profile`, and `users/{uid}/profile` fallbacks; also reads `users/{uid}` | Authenticated profile API must preserve the intended legacy fallback policy during a controlled transition; define which source is authoritative and stop exposing legacy account records after reconciliation. |
+| Profile photo mirror | `shared_social/public_profiles/{uid}` | Server derives UID from verified Firebase token; allowlist avatar/profile fields; no client-selected UID writes. |
+| `fetchVoiceRooms()` and room cleanup | `shared_social/voice_rooms/{roomId}`, `shared_social/voice_rooms/{roomId}/participants/{uid}`, plus legacy `voice_rooms/{roomId}/participants/{uid}` cleanup | Server-side room listing, expiry cleanup, and idempotent legacy mirror retirement; preserve visibility and entitlement rules. |
+| Voice-room creation | `shared_social/voice_rooms/{roomId}` and legacy root `voice_rooms/{roomId}` | Create room and host participant in a Firestore transaction or staged server workflow; do not leave an active room if participant setup fails. |
+| `joinVoiceRoom()` | `shared_social/voice_rooms/{roomId}/participants/{uid}` | Server verifies room visibility, entitlement, password if retained, and capacity atomically before adding participant. |
+| `joinVoiceRoomInternal()` heartbeat | `shared_social/voice_rooms/{roomId}/participants/{uid}` | Server-owned heartbeat timestamp/expiry; clients must not set authoritative timestamps or another UID. |
+| `leaveVoiceRoom()` | Deletes participant under `shared_social/voice_rooms/{roomId}` and legacy `voice_rooms/{roomId}`; checks participants and may remove empty room | Authenticated leave endpoint; server decides room deletion and cleans legacy mirror only after verifying membership/state. |
+| `fetchVoiceRoomMessages(roomId)` | `shared_social/voice_rooms/{roomId}/messages` | Paginated, membership-authorized message read with stable ordering and bounded history. |
+| `sendVoiceRoomMessage(text)` | `shared_social/voice_rooms/{roomId}/messages` | Server derives sender UID/name/photo and timestamp; validate membership, text length, rate limits, and room state. |
+
+### Required migration guardrails for these call sites
+
+- Do not simply change `RTDB_BASE` or rewrite the hostname. Each call has different read/write semantics and some paths are legacy compatibility mirrors.
+- Keep LiveKit as the audio/video media transport; only migrate room metadata, participant presence, and text messages.
+- Do not copy client-side room-password checks or capacity checks into the new design. Password verification must be server-side (store only a strong hash if the lock feature remains), and capacity must be transactionally enforced.
+- Use stable document IDs and idempotency keys for create/join/leave/message operations so retries cannot duplicate participants or messages.
+- Before removing each legacy path, compare source and destination records, run authenticated Android integration tests, observe production traffic, and retain a rollback window.
+
