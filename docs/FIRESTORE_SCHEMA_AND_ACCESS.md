@@ -106,11 +106,11 @@ The historical Neon source project expected by the migration is `aged-brook-6091
 ### Final shutdown checklist
 
 - [ ] Identify and verify every production source database and its project/database identity.
-- [ ] Create encrypted, restorable backups of each source; never commit credentials or raw license secrets.
-- [ ] Complete idempotent backfill and reconcile per-collection/table counts, IDs, and critical field values.
+- [ ] Create encrypted, restorable backups where reasonably possible; never commit credentials or raw license secrets. If a source cannot be backed up/exported, record the affected data domain, known scope, reason, and explicitly accepted potential loss. Do not block cutover solely on an impossible backup.
+- [ ] Complete idempotent backfill and reconcile per-collection/table counts, IDs, and critical field values for all accessible/exportable data. Mark skipped domains separately; never report them as migrated or reconciled.
 - [ ] Complete parity tests for login, registration, admin settings, Free/Premium entitlements, licenses/devices, announcements, audit logs, friends, chat, presence, voice rooms, world invites, and app updates.
 - [ ] Switch production reads/writes to Firestore behind a reversible release/feature flag.
 - [ ] Observe production telemetry and confirm zero legacy database dependencies for the agreed rollback window.
 - [ ] Obtain explicit final approval before disabling each legacy service; disable in a controlled order and retain backups through the retention period.
 
-No legacy database has been disabled by this migration branch. This section is a retirement plan, not a claim that cutover is complete.
+No legacy database has been disabled by this migration branch. The user has explicitly accepted that data which cannot reasonably be backed up/exported may be skipped and potentially lost; document those omissions before retirement. This does not authorize disabling a source while production still depends on it. This section is a retirement plan, not a claim that cutover is complete.
