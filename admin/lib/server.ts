@@ -26,7 +26,7 @@ export function verifySession(value?: string) {
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return false;
   try { const data = JSON.parse(Buffer.from(payload, 'base64url').toString()); return data.exp > Math.floor(Date.now()/1000) && data.email === process.env.ADMIN_EMAIL; } catch { return false; }
 }
-export function sessionCookie(value: string) { return { name: SESSION_COOKIE, value, httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: SESSION_TTL }; }
+export function sessionCookie(value: string) { return { name: SESSION_COOKIE, value, httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/', maxAge: SESSION_TTL }; }
 export function getCookieName() { return SESSION_COOKIE; }
 export function supabaseConfig() {
   const url = process.env.SUPABASE_URL || '';
