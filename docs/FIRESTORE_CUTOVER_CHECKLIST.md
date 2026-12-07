@@ -82,7 +82,7 @@ Counts are an audit snapshot, not a migration payload. Do not export secrets, pa
 - [x] User login and registration confirmed by user.
 - [x] Newly registered account visible in Admin Panel confirmed by user.
 - [x] Read-only Neon inventory collected.
-- [ ] Firestore collection schemas and security model implemented.
+- [x] Firestore collection/access contract documented in `docs/FIRESTORE_SCHEMA_AND_ACCESS.md`.\n- [x] Deny-by-default client rules source file committed as `firestore.rules` (not yet deployed).\n- [ ] Firestore collections provisioned and production security rules deployed after project/impact review.
 - [ ] Secure backfill and reconciliation completed.
 - [ ] All API routes switched and integration-tested.
 - [ ] Android legacy RTDB callers removed.
