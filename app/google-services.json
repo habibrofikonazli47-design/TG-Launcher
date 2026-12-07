@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "360971453401",
+    "project_id": "tg-launcher-d0912",
+    "storage_bucket": "tg-launcher-d0912.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360971453401:android:4a7a4128e7bc979bea0fc8",
+        "android_client_info": {
+          "package_name": "com.tg.launcher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCU1iMsYt08mvp79Ix9Dyoww_nT_gn8doU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
