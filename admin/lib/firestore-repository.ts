@@ -66,6 +66,24 @@ export async function getUserProfile(uid: string) {
   return snapshot.exists ? snapshot.data() || null : null;
 }
 
+export async function listUserProfiles(limit = 200) {
+  const { db } = firebaseAdminFirestore();
+  const snapshot = await db.collection('users').limit(Math.max(1, Math.min(500, limit))).get();
+  return snapshot.docs.map((doc) => ({ ...doc.data(), uid: doc.id }));
+}
+
+export async function appendAdminAuditLog(actor: string, action: string, detail: Record<string, unknown> = {}) {
+  const { db } = firebaseAdminFirestore();
+  await db.collection('adminAuditLogs').add({
+    actor,
+    action,
+    detail,
+    eventAt: FieldValue.serverTimestamp(),
+    source: 'firestore-primary',
+    schemaVersion: 1,
+  });
+}
+
 export async function setUserProfile(uid: string, value: Record<string, unknown>) {
   const { db } = firebaseAdminFirestore();
   await db.collection('users').doc(uid).set({
