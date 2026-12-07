@@ -50,7 +50,7 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 
 - Firestore Admin SDK connectivity is available through `admin/lib/firebase-admin.ts`.
 - `/api/social/typing` already uses Firestore for typing documents.
-- Profile, friends, search, presence, messages, voice-room metadata, and world-invite operations still include Supabase/Neon paths.
+- Profile, friends, search, presence, messages, and world-invite operations still include Supabase/Neon paths. Voice-room list/create API requests now perform best-effort Firestore metadata shadow writes after existing Neon entitlement and Supabase authorization checks; Supabase remains authoritative.
 - Android `NuxSocialManager.kt` still has direct legacy RTDB reads/writes for profile fallback/mirroring and voice-room metadata, participants, heartbeat, cleanup, and voice-room messages. Current password checks and participant capacity checks are client-side; they must be moved to server enforcement before Firestore cutover.
 - LiveKit remains the media transport; moving room metadata to Firestore does not replace LiveKit.
 
