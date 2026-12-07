@@ -1,8 +1,8 @@
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 
-type ShadowDomain = 'users' | 'plans' | 'appSettings' | 'licenseKeys' | 'licenseDevices' | 'aiUsage';
+type ShadowDomain = 'users' | 'plans' | 'appSettings' | 'licenseKeys' | 'licenseDevices' | 'aiUsage' | 'adminAuditLogs';
 
 async function mirrorDocument(domain: ShadowDomain, id: string, data: Record<string, unknown>) {
   try {
@@ -108,4 +108,13 @@ export async function removeLicenseDevice(licenseId: string, deviceId: string) {
     console.error('[tg-firestore-shadow] licenseDevices delete', error instanceof Error ? error.message : 'unknown error');
     return false;
   }
+}
+
+export function mirrorAuditLog(actor: string, action: string, detail: Record<string, unknown> = {}) {
+  return mirrorDocument('adminAuditLogs', randomUUID(), {
+    actor,
+    action,
+    detail,
+    eventAt: FieldValue.serverTimestamp(),
+  });
 }
