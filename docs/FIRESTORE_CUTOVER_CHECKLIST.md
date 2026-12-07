@@ -74,7 +74,7 @@ A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` con
 7. Prefer staged read cutover by domain. Dual-write only with idempotency keys and reconciliation; avoid uncoordinated dual writes.
 8. Run integration tests for login, registration, profile, plans, admin settings, licenses, friends, chat, presence, typing, voice, world invites, and update configuration.
 9. Monitor errors and compare read/write telemetry before disabling any legacy path.
-10. Do not delete source data or credentials until an explicit retention and rollback window has passed.
+10. Keep each source available until its replacement is tested and cut over. A backup is preferred but is not a blocker when it cannot reasonably be created; document skipped/unrecoverable data and its potential loss. Do not claim that skipped data was migrated. Once the replacement is stable and the user-approved cutover is complete, retire the old service even if explicitly skipped data could not be recovered.
 
 ## Cutover order
 
@@ -84,7 +84,7 @@ A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` con
 4. Conversations, messages, and typing indicators.
 5. Voice room metadata, participants, and transient messages; retain LiveKit as the media transport.
 6. World invites and any remaining legacy RTDB paths.
-7. Final verification, rollback window, then retire Neon/Supabase/RTDB only after telemetry confirms zero production dependencies.
+7. Final verification, agreed observation window, then retire Neon/Supabase/RTDB after telemetry confirms zero production dependencies. Data that was inaccessible or could not reasonably be exported may remain unmigrated and be lost, as explicitly accepted by the user; record it before retirement.
 
 ## Current status
 
@@ -93,7 +93,7 @@ A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` con
 - [x] Newly registered account visible in Admin Panel confirmed by user.
 - [x] Read-only Neon inventory collected.
 - [x] Firestore collection/access contract documented in `docs/FIRESTORE_SCHEMA_AND_ACCESS.md`.\n- [x] Deny-by-default client rules source file committed as `firestore.rules` (not yet deployed).\n- [ ] Firestore collections provisioned and production security rules deployed after project/impact review.
-- [ ] Secure backfill and reconciliation completed.
+- [ ] Backfill and reconciliation completed for all accessible/exportable data; explicitly skipped inaccessible or non-exportable data is recorded with known scope and accepted loss.
 - [x] Profile and presence API routes have non-blocking Firestore shadow writes on the migration branch; Supabase remains authoritative.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
 - [ ] Android legacy RTDB callers removed.
 - [ ] Production cutover and rollback window completed.
