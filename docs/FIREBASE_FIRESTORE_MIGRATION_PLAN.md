@@ -2,6 +2,8 @@
 
 Updated: 2026-12-08
 
+Build validation: Admin Panel production build passes in an isolated build environment; Android compilation is delegated to the branch CI workflow.
+
 ## Current infrastructure status
 
 - Firebase project: tg-launcher-d0912.
