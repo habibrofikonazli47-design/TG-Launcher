@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { getUserProfile } from '@/lib/firestore-repository';
-import { verifySocialIdentity } from '@/lib/social-auth';
+import { verifySocialIdentity, type SocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
 
 export const runtime = 'nodejs';
@@ -18,32 +18,35 @@ function asDate(value: any): Date | null {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date : null;
 }
-async function auth(req: NextRequest) {
-  if (!(await isSocialFeatureEnabled('voiceEnabled',true))) return { error:json({ error:'Voice Room dinonaktifkan oleh admin.' },403) } as const;
-  if (!(await isSocialFeatureEnabled('livekitEnabled',false))) return { error:json({ error:'Server Voice Room belum diaktifkan oleh admin.' },403) } as const;
+type AuthResult = { ok:true; user:SocialIdentity } | { ok:false; response:NextResponse };
+type RoomContext = { ok:true; user:SocialIdentity; db:ReturnType<typeof firebaseAdminFirestore>['db']; roomRef:FirebaseFirestore.DocumentReference; room:FirebaseFirestore.DocumentSnapshot; participantRef:FirebaseFirestore.DocumentReference } | { ok:false; response:NextResponse };
+
+async function auth(req: NextRequest): Promise<AuthResult> {
+  if (!(await isSocialFeatureEnabled('voiceEnabled',true))) return { ok:false,response:json({ error:'Voice Room dinonaktifkan oleh admin.' },403) };
+  if (!(await isSocialFeatureEnabled('livekitEnabled',false))) return { ok:false,response:json({ error:'Server Voice Room belum diaktifkan oleh admin.' },403) };
   const user = await verifySocialIdentity(req);
-  if (!user) return { error:json({ error:'Token TG tidak valid.' },401) } as const;
-  return { user } as const;
+  if (!user) return { ok:false,response:json({ error:'Token TG tidak valid.' },401) };
+  return { ok:true,user };
 }
-async function roomContext(req: NextRequest,roomId: string) {
+async function roomContext(req: NextRequest,roomId: string): Promise<RoomContext> {
   const verified = await auth(req);
-  if ('error' in verified) return verified;
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(roomId)) return { error:json({ error:'ID voice room tidak valid.' },400) } as const;
+  if (!verified.ok) return verified;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(roomId)) return { ok:false,response:json({ error:'ID voice room tidak valid.' },400) };
   const { db } = firebaseAdminFirestore();
   const roomRef = db.collection('socialVoiceRooms').doc(roomId);
   const room = await roomRef.get();
-  if (!room.exists || room.get('isActive') !== true) return { error:json({ error:'Voice room tidak ditemukan atau sudah ditutup.' },404) } as const;
+  if (!room.exists || room.get('isActive') !== true) return { ok:false,response:json({ error:'Voice room tidak ditemukan atau sudah ditutup.' },404) };
   const participantRef = roomRef.collection('participants').doc(verified.user.uid);
   const participant = await participantRef.get();
-  if (!participant.exists) return { error:json({ error:'Kamu belum bergabung ke voice room ini.' },403) } as const;
-  return { user:verified.user,db,roomRef,room,participantRef } as const;
+  if (!participant.exists) return { ok:false,response:json({ error:'Kamu belum bergabung ke voice room ini.' },403) };
+  return { ok:true,user:verified.user,db,roomRef,room,participantRef };
 }
 
 export async function GET(req: NextRequest) {
   const roomId = String(req.nextUrl.searchParams.get('roomId') || '');
   const resource = String(req.nextUrl.searchParams.get('resource') || 'participants');
   const ctx = await roomContext(req,roomId);
-  if ('error' in ctx) return ctx.error;
+  if (!ctx.ok) return ctx.response;
   try {
     if (resource === 'messages') {
       const snapshot = await ctx.roomRef.collection('messages').orderBy('createdAt','asc').limit(100).get();
