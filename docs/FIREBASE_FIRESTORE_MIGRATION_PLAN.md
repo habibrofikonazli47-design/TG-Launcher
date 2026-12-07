@@ -31,6 +31,16 @@ The current `NuxSocialManager.kt` still contains direct RTDB requests for:
 
 These must not be redirected to Firestore by changing only the hostname. Their data shapes, access checks, ordering, heartbeat behavior, and client polling semantics need an explicit replacement.
 
+### Voice-room security and compatibility findings
+
+- Supabase currently owns room discovery and metadata (`id`, `room_name`, `created_by`, `visibility`, `max_participants`, `is_active`, `created_at`). The token route also checks account status, expiry, admin voice switches, and Free/Premium entitlement before issuing LiveKit credentials.
+- Android separately stores room password, host display fields, participant maps, and chat in RTDB. The current join-password comparison happens on the Android client before writing the participant node; the Supabase join operation itself checks public/friends/private visibility but does not validate a room password. This is not a server-enforced password gate and must not be copied into Firestore as-is.
+- The current client creates a room in Supabase first, then writes RTDB room/participant data and a legacy root mirror. If RTDB setup fails, the Supabase room may already exist. A replacement must use server-side transactions/compensating cleanup or a staged room state to avoid orphaned active rooms.
+- Room participant capacity is currently checked by the Android UI/model, not atomically enforced by the Supabase join operation. Firestore implementation must enforce `maxParticipants` atomically in a transaction and prevent duplicate/racing joins from exceeding capacity.
+- The Android client sends sender identity/name/photo and timestamps for voice-room chat. A server endpoint must derive sender UID and authoritative timestamp from the verified Firebase identity; client-supplied sender identity must not be trusted.
+- Do not store plaintext room passwords in Firestore. Use a server-verified password hash (or remove password locking only after an explicit product decision), rate-limit attempts, and never return the hash to room listings.
+- Preserve LiveKit as media transport. LiveKit token issuance remains gated by the existing admin switches, active account, expiry, plan/feature overrides, room visibility, and membership checks.
+
 ## Proposed Firestore collection layout (target design; not deployed)
 
 - `socialProfiles/{uid}`
