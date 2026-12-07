@@ -31,7 +31,7 @@ The user explicitly approved disabling Neon and Supabase even if features depend
 
 - [x] Admin Panel Next.js production build passes in an isolated build environment.
 - [x] TypeScript type checking passes.
-- [ ] Android Gradle compile / debug APK CI must finish successfully.
+- [x] Android Gradle compile / debug APK CI passed on the cutover branch (GitHub Actions run 47945592674).
 - [ ] Deploy firestore.indexes.json to Firebase project tg-launcher-d0912.
 - [ ] Vercel preview deployment and runtime smoke tests. Current Vercel deployment API daily quota is exhausted; preview has not been created from the latest branch commit.
 - [ ] Test Firestore reads/writes in preview with configured Firebase Admin credentials.
