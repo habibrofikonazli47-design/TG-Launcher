@@ -44,6 +44,10 @@ The historical TG Launcher Neon production project recorded in earlier setup wor
 
 The active TG Social Supabase project `fhwsyrabtglrsdrdbzae` is healthy; its inspected public Social tables currently report zero rows. This is only a table inventory, not proof that RTDB has no remaining records. The separate Supabase project `adp` is inactive and must not be modified as part of this cutover without a fresh source-of-truth check.
 
+## Android legacy RTDB dependency audit (2026-12-08)
+
+A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` confirms direct RTDB calls remain for legacy profile lookup/fallback and `photoURL` mirroring, plus voice-room metadata, participant heartbeats/cleanup, and voice-room messages. Typing indicators already use `/api/social/typing`; profile and presence already use `/api/social/profile` and `/api/social/presence` (currently Supabase-authoritative with Firestore shadow writes). Do not remove the RTDB base URL or switch the remaining calls until equivalent authenticated Firestore endpoints, authorization checks, and runtime parity tests exist.
+
 ## Proposed Firestore collections
 
 - `users/{uid}`: profile, status, role, plan, expiry, feature overrides, limit overrides.
