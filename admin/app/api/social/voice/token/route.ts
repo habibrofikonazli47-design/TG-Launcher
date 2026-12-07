@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const auth = await authorize(req);
-  if ('error' in auth) return auth.error;
+  if (!auth.ok) return auth.response;
   try {
     const body = await req.json();
     const action = String(body.action || 'join');
