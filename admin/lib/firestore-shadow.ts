@@ -97,3 +97,15 @@ export function mirrorAiUsage(uid: string, date: string, usedCount: number) {
     usedCount: Math.max(0, Number(usedCount) || 0),
   });
 }
+
+export async function removeLicenseDevice(licenseId: string, deviceId: string) {
+  try {
+    const { db } = firebaseAdminFirestore();
+    const docId = createHash('sha256').update(licenseId + ':' + deviceId).digest('hex');
+    await db.collection('licenseDevices').doc(docId).delete();
+    return true;
+  } catch (error) {
+    console.error('[tg-firestore-shadow] licenseDevices delete', error instanceof Error ? error.message : 'unknown error');
+    return false;
+  }
+}
