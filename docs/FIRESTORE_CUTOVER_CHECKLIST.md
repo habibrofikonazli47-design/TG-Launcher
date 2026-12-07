@@ -48,6 +48,28 @@ The active TG Social Supabase project `fhwsyrabtglrsdrdbzae` is healthy; its ins
 
 A read-only audit of `NuxSocialManager.kt` on `firebase-firestore-migration` confirms direct RTDB calls remain for legacy profile lookup/fallback and `photoURL` mirroring, plus voice-room metadata, participant heartbeats/cleanup, and voice-room messages. Typing indicators already use `/api/social/typing`; profile and presence already use `/api/social/profile` and `/api/social/presence` (currently Supabase-authoritative with Firestore shadow writes). Do not remove the RTDB base URL or switch the remaining calls until equivalent authenticated Firestore endpoints, authorization checks, and runtime parity tests exist.
 
+## Admin/API Neon dependency inventory (2026-12-08)
+
+A repository code search on the migration branch confirms that the Neon repository helper is still imported by these production API modules. These are migration blockers; do not disable Neon until each module has a Firestore-backed replacement and its behavior is integration-tested:
+
+- `admin/lib/db.ts`: Neon SQL client and runtime schema creation for profiles, licenses, plans, settings, announcements, license keys/devices, audit logs, OTP verification/send logs, and AI usage.
+- `admin/lib/social-db.ts`: social data repository also imports the database helper; inspect and migrate its remaining SQL operations with the Social cutover.
+- `admin/app/api/admin/users/route.ts`: admin user/profile operations.
+- `admin/app/api/admin/plans/route.ts`: Free/Premium plan definitions.
+- `admin/app/api/admin/settings/route.ts`: admin-managed settings.
+- `admin/app/api/admin/overview/route.ts`: admin dashboard metrics.
+- `admin/app/api/admin/license-keys/route.ts`: license key and device management.
+- `admin/app/api/admin/database/route.ts` and `admin/app/api/admin/database/test/route.ts`: Neon-specific database diagnostics/maintenance; replace with Firestore health/diagnostics or retire the Neon-only controls.
+- `admin/app/api/auth/[...path]/route.ts`: account/auth flows, including profile and email OTP persistence.
+- `admin/app/api/auth/android/activate/route.ts`: Android license activation.
+- `admin/app/api/auth/android/ai-quota/route.ts`: AI usage quota accounting.
+- `admin/app/api/app/config/route.ts` and `admin/app/api/app/entitlements/route.ts`: launcher config and entitlement reads.
+- `admin/app/api/getAndroidVersion/route.ts`: version/update configuration.
+- `admin/app/api/social/voice/token/route.ts`: existing voice entitlement check still reads Neon even though room metadata now has a Firestore shadow write.
+- `admin/app/api/social/world-invites/transport-token/route.ts`: world-invite transport authorization still depends on the legacy repository.
+
+The search also found the Neon driver dependency in `admin/package.json`. Remove it only after no production route imports the Neon repository. The current migration branch still has this dependency; no Neon shutdown is safe yet. Search results are an import/use inventory, not proof that every branch or dynamic SQL call has been exhaustively migrated.
+
 ## Proposed Firestore collections
 
 - `users/{uid}`: profile, status, role, plan, expiry, feature overrides, limit overrides.
