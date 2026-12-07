@@ -1,7 +1,8 @@
+import { createHash } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 
-type ShadowDomain = 'users' | 'plans' | 'appSettings';
+type ShadowDomain = 'users' | 'plans' | 'appSettings' | 'licenseKeys' | 'licenseDevices' | 'aiUsage';
 
 async function mirrorDocument(domain: ShadowDomain, id: string, data: Record<string, unknown>) {
   try {
@@ -54,5 +55,45 @@ export function mirrorAppSetting(key: string, value: unknown, updatedBy = 'admin
     key,
     value: value ?? {},
     updatedBy,
+  });
+}
+
+export function mirrorLicense(id: string, row: Record<string, any>) {
+  const keyFingerprint = row.license_key
+    ? createHash('sha256').update(String(row.license_key)).digest('hex')
+    : null;
+  return mirrorDocument('licenseKeys', id, {
+    id,
+    keyFingerprint,
+    plan: row.plan ?? 'premium',
+    status: row.status ?? 'unused',
+    maxUses: Number(row.max_uses ?? 1),
+    usedCount: Number(row.used_count ?? 0),
+    durationDays: row.duration_days ?? null,
+    maxDevices: Number(row.max_devices ?? 1),
+    userId: row.user_id ?? null,
+    expiresAt: row.expires_at ?? null,
+    activatedAt: row.activated_at ?? null,
+    createdAt: row.created_at ?? null,
+    tier: row.tier ?? null,
+  });
+}
+
+export function mirrorLicenseDevice(licenseId: string, deviceId: string, row: Record<string, any>) {
+  const docId = createHash('sha256').update(licenseId + ':' + deviceId).digest('hex');
+  return mirrorDocument('licenseDevices', docId, {
+    licenseId,
+    deviceId,
+    userId: row.user_id ?? null,
+    deviceName: row.device_name ?? '',
+    lastSeenAt: row.last_seen_at ?? null,
+  });
+}
+
+export function mirrorAiUsage(uid: string, date: string, usedCount: number) {
+  return mirrorDocument('aiUsage', uid + '_' + date, {
+    uid,
+    date,
+    usedCount: Math.max(0, Number(usedCount) || 0),
   });
 }
