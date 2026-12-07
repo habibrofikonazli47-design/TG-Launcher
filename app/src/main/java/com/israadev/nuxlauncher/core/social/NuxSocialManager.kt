@@ -27,12 +27,10 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Manajer sosial lintas platform TG Launcher (Android & Windows)
- * Sinkronisasi data real-time via Firebase Realtime Database (RTDB)
- * Node shared_social: public_profiles, friends, chats, chat_meta, typing, voice_rooms
+ * Sinkronisasi data sosial real-time melalui API server TG Launcher dan Firebase Firestore.
  */
 object NuxSocialManager {
     private const val TAG = "NuxSocialManager"
-    private const val RTDB_BASE = "https://nux-production-default-rtdb.asia-southeast1.firebasedatabase.app"
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
     private val client = OkHttpClient.Builder()
@@ -170,13 +168,7 @@ object NuxSocialManager {
         return null
     }
 
-    private fun buildUrl(path: String, token: String?): String {
-        return if (!token.isNullOrEmpty()) {
-            "$RTDB_BASE/$path.json?auth=$token"
-        } else {
-            "$RTDB_BASE/$path.json"
-        }
-    }
+
 
     /** Admin-controlled social switches. Fail closed until remote config is available. */
     private fun isSocialFeatureEnabled(key: String): Boolean {
