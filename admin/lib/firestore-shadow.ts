@@ -187,3 +187,37 @@ export async function mirrorSocialConversationMessage(conversationId: string, pa
     return false;
   }
 }
+
+export async function mirrorWorldInvite(session: Record<string, any>, actorUid: string, invitedUid?: string, memberStatus?: string) {
+  try {
+    const id = String(session.id ?? '').trim();
+    if (!/^[A-Za-z0-9_-]{1,180}$/.test(id)) return false;
+    const { db } = firebaseAdminFirestore();
+    const ref = db.collection('worldInvites').doc(id);
+    const status = ['active', 'closed', 'expired'].includes(String(session.status)) ? String(session.status) : 'active';
+    await ref.set({
+      id,
+      hostUid: String(session.hostUid ?? session.host_uid ?? actorUid),
+      worldName: String(session.worldName ?? session.world_name ?? '').slice(0, 48),
+      minecraftVersion: String(session.minecraftVersion ?? session.minecraft_version ?? '').slice(0, 32),
+      status,
+      maxPlayers: Math.max(2, Math.min(8, Number(session.maxPlayers ?? session.max_players) || 2)),
+      expiresAt: session.expiresAt ?? session.expires_at ?? null,
+      source: 'supabase',
+      shadowUpdatedAt: FieldValue.serverTimestamp(),
+      schemaVersion: 1,
+      migrationSource: 'supabase-shadow-write',
+    }, { merge: true });
+    if (invitedUid && /^[A-Za-z0-9_-]{1,128}$/.test(invitedUid)) {
+      await ref.collection('members').doc(invitedUid).set({
+        uid: invitedUid,
+        status: ['invited', 'accepted', 'joined', 'revoked'].includes(String(memberStatus)) ? memberStatus : 'invited',
+        shadowUpdatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    }
+    return true;
+  } catch (error) {
+    console.error('[tg-firestore-shadow] worldInvites', error instanceof Error ? error.message : 'unknown error');
+    return false;
+  }
+}
