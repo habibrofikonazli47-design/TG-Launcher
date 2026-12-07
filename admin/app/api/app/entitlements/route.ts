@@ -7,8 +7,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function compareVersion(left: string, right: string) {
-  const a = left.split(/[.-]/).map((part) => Number(part.replace(/\\D/g, '')) || 0);
-  const b = right.split(/[.-]/).map((part) => Number(part.replace(/\\D/g, '')) || 0);
+  const a = left.split(/[.-]/).map((part) => Number(part.replace(/\D/g, '')) || 0);
+  const b = right.split(/[.-]/).map((part) => Number(part.replace(/\D/g, '')) || 0);
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
     const difference = (a[index] || 0) - (b[index] || 0);
     if (difference !== 0) return difference;
