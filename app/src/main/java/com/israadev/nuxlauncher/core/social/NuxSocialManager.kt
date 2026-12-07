@@ -953,152 +953,78 @@ object NuxSocialManager {
         }
         val token = getAuthToken() ?: return@withContext
         try {
-            // Supabase is the source of truth for room metadata. Firebase RTDB
-            // remains only for transient participant presence and room chat.
             val response = AuthService.getApi("/api/social/voice/token", bearerToken = token)
             val root = JSONObject(response.getOrElse { throw it })
             val items = root.optJSONArray("rooms") ?: org.json.JSONArray()
             val rooms = mutableListOf<NuxVoiceRoom>()
-            val now = System.currentTimeMillis()
-
             for (i in 0 until items.length()) {
                 val item = items.optJSONObject(i) ?: continue
                 val roomId = item.optString("id", "")
                 if (roomId.isBlank()) continue
-
-                var roomState: JSONObject? = null
-                try {
-                    val roomUrl = buildUrl("shared_social/voice_rooms/$roomId", token)
-                    val roomBody = client.newCall(Request.Builder().url(roomUrl).get().build()).execute().use {
-                        it.body?.string().orEmpty()
-                    }
-                    if (roomBody.isNotBlank() && roomBody != "null") roomState = JSONObject(roomBody)
-                } catch (_: Exception) {}
-
-                val participantsJson = roomState?.optJSONObject("participants")
+                val participantsJson = item.optJSONObject("participants") ?: JSONObject()
                 val participants = mutableMapOf<String, NuxParticipant>()
-                if (participantsJson != null) {
-                    for (pUid in participantsJson.keys()) {
-                        val pObj = participantsJson.optJSONObject(pUid) ?: continue
-                        val pLastSeen = pObj.optLong("lastSeen", 0L)
-                        val staleAndroid = pObj.optString("platform") == "android" &&
-                            pLastSeen > 0L && now - pLastSeen > 60_000L
-                        if (staleAndroid) {
-                            try {
-                                val delUrl = buildUrl("shared_social/voice_rooms/$roomId/participants/$pUid", token)
-                                client.newCall(Request.Builder().url(delUrl).delete().build()).execute().close()
-                                val rootDelUrl = buildUrl("voice_rooms/$roomId/participants/$pUid", token)
-                                client.newCall(Request.Builder().url(rootDelUrl).delete().build()).execute().close()
-                            } catch (_: Exception) {}
-                            continue
-                        }
-                        participants[pUid] = NuxParticipant(
-                            uid = pUid,
-                            username = pObj.optString("username", "Peserta"),
-                            photoURL = pObj.optString("photoURL", pObj.optString("photoUrl", "")),
-                            isVerified = pObj.optBoolean("verified", false) || pObj.optBoolean("isVerified", false),
-                            isPremium = pObj.optBoolean("isPremium", false),
-                            platform = pObj.optString("platform", "android"),
-                            isAndroid = pObj.optBoolean("isAndroid", true)
-                        )
-                    }
+                for (pUid in participantsJson.keys()) {
+                    val pObj = participantsJson.optJSONObject(pUid) ?: continue
+                    participants[pUid] = NuxParticipant(
+                        uid = pUid,
+                        username = pObj.optString("username", "Peserta"),
+                        photoURL = pObj.optString("photoURL", ""),
+                        isVerified = pObj.optBoolean("verified", false),
+                        isPremium = pObj.optBoolean("isPremium", false),
+                        platform = pObj.optString("platform", "android"),
+                        isAndroid = pObj.optBoolean("isAndroid", true)
+                    )
                 }
-
                 val createdAt = try {
                     java.time.Instant.parse(item.optString("created_at")).toEpochMilli()
-                } catch (_: Exception) {
-                    roomState?.optLong("createdAt", 0L) ?: 0L
-                }
+                } catch (_: Exception) { 0L }
                 rooms.add(
                     NuxVoiceRoom(
                         id = roomId,
-                        name = item.optString("room_name", roomState?.optString("name", "Voice Room") ?: "Voice Room"),
-                        hostUid = item.optString("created_by", roomState?.optString("hostUid", "") ?: ""),
-                        hostName = item.optString("host_name", roomState?.optString("hostName", "Host") ?: "Host"),
-                        password = roomState?.optString("password", "") ?: "",
-                        maxUsers = item.optInt("max_participants", roomState?.optInt("maxUsers", 5) ?: 5),
+                        name = item.optString("room_name", "Voice Room"),
+                        hostUid = item.optString("created_by", ""),
+                        hostName = item.optString("host_name", "Host"),
+                        password = if (item.optBoolean("is_locked", false)) "__LOCKED__" else "",
+                        maxUsers = item.optInt("max_participants", 5),
                         createdAt = createdAt,
                         participants = participants
                     )
                 )
             }
-
-            _voiceRooms.value = rooms.filter { it.participantCount > 0 }
+            _voiceRooms.value = rooms
             val active = _activeVoiceRoom.value
-            if (active != null) {
-                _voiceRooms.value.find { it.id == active.id }?.let { _activeVoiceRoom.value = it }
-            }
+            if (active != null) _voiceRooms.value.find { it.id == active.id }?.let { _activeVoiceRoom.value = it }
         } catch (e: Exception) {
-            Log.w(TAG, "Supabase TG Voice Room sync failed", e)
+            Log.w(TAG, "Firestore TG Voice Room sync failed", e)
         }
     }
 
     suspend fun createVoiceRoom(name: String, password: String, maxUsers: Int): Result<NuxVoiceRoom> = withContext(Dispatchers.IO) {
-        // Load the latest admin switches before evaluating the create-room gate.
-        // A cold app launch can otherwise see a null config and incorrectly fail closed.
         RemoteLauncherConfig.refresh()
         if (!isSocialFeatureEnabled("voiceEnabled")) return@withContext Result.failure(Exception("Voice Room dinonaktifkan oleh administrator TG Launcher."))
         val user = getCurrentUser() ?: return@withContext Result.failure(Exception("Belum login"))
-        // Room creation is a protected server action. Never submit a cached ID token:
-        // Firebase may have rotated/revoked it while the launcher remained open.
         val token = getAuthToken(forceRefresh = true)
             ?: return@withContext Result.failure(Exception("Sesi login tidak valid atau kedaluwarsa. Silakan login ulang."))
-
         val now = System.currentTimeMillis()
         try {
-            // Create the canonical room record through the authenticated TG API;
-            // the returned Supabase ID is reused for transient RTDB participants.
             val createPayload = JSONObject().apply {
                 put("action", "create")
                 put("roomName", name.trim().ifBlank { "Voice Room" })
                 put("visibility", "friends")
                 put("maxParticipants", maxUsers.coerceIn(2, 50))
+                put("password", password.trim())
             }.toString()
             val createResult = AuthService.postApi("/api/social/voice/token", createPayload, bearerToken = token)
             val createJson = JSONObject(createResult.getOrElse { throw it })
-            val roomId = createJson.optString("roomId", "").ifBlank {
-                val livekitRoomName = createJson.optString("roomName", "")
-                if (livekitRoomName.startsWith("tg-social-")) livekitRoomName.removePrefix("tg-social-") else ""
-            }
+            val roomId = createJson.optString("roomId", "")
             if (roomId.isBlank()) throw Exception("Server tidak mengembalikan ID Voice Room.")
-
-            val participant = JSONObject().apply {
-                put("uid", user.uid)
-                put("username", user.username)
-                put("photoURL", user.photoURL)
-                put("platform", "android")
-                put("isAndroid", true)
-                put("lastSeen", now)
-            }
-            val roomPayload = JSONObject().apply {
-                put("name", name.trim().ifBlank { "Voice Room" })
-                put("hostUid", user.uid)
-                put("hostName", user.username)
-                put("creatorPlatform", "android")
-                put("password", password.trim())
-                put("maxUsers", maxUsers.coerceIn(2, 20))
-                put("createdAt", now)
-                put("participants", JSONObject().put(user.uid, participant))
-            }.toString().toRequestBody(JSON_MEDIA)
-
-            val roomUrl = buildUrl("shared_social/voice_rooms/$roomId", token)
-            client.newCall(Request.Builder().url(roomUrl).put(roomPayload).build()).execute().use {
-                if (!it.isSuccessful) throw Exception("Gagal menyiapkan peserta Voice Room (${it.code}).")
-            }
-            // Keep the legacy root mirror for older TG clients while Supabase
-            // remains authoritative for the Admin Panel and room availability.
-            try {
-                val rootUrl = buildUrl("voice_rooms/$roomId", token)
-                client.newCall(Request.Builder().url(rootUrl).put(roomPayload).build()).execute().close()
-            } catch (_: Exception) {}
-
             val newRoom = NuxVoiceRoom(
                 id = roomId,
                 name = name.trim().ifBlank { "Voice Room" },
                 hostUid = user.uid,
                 hostName = user.username,
-                password = password.trim(),
-                maxUsers = maxUsers.coerceIn(2, 20),
+                password = if (password.isNotBlank()) "__LOCKED__" else "",
+                maxUsers = maxUsers.coerceIn(2, 50),
                 createdAt = now,
                 participants = mapOf(
                     user.uid to NuxParticipant(
@@ -1110,7 +1036,7 @@ object NuxSocialManager {
                     )
                 )
             )
-            joinVoiceRoomInternal(newRoom)
+            joinVoiceRoomInternal(newRoom, password.trim())
             fetchVoiceRooms()
             Result.success(newRoom)
         } catch (e: Exception) {
@@ -1121,53 +1047,17 @@ object NuxSocialManager {
     suspend fun joinVoiceRoom(room: NuxVoiceRoom, inputPassword: String = ""): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isSocialFeatureEnabled("voiceEnabled")) return@withContext Result.failure(Exception("Voice Room dinonaktifkan oleh administrator TG Launcher."))
         val user = getCurrentUser() ?: return@withContext Result.failure(Exception("Belum login"))
-        var token = getAuthToken()
-
-        if (room.isLocked && room.password != inputPassword) {
-            return@withContext Result.failure(Exception("Password voice room salah!"))
-        }
-
-        if (room.isFull && !room.participants.containsKey(user.uid)) {
-            return@withContext Result.failure(Exception("Voice room is already full!"))
-        }
-
+        val token = getAuthToken(forceRefresh = true)
+            ?: return@withContext Result.failure(Exception("Sesi login kedaluwarsa. Silakan login ulang."))
         try {
-            val partPayload = JSONObject().apply {
-                put("uid", user.uid)
-                put("username", user.username)
-                put("photoURL", user.photoURL)
-                put("platform", "android")
-                put("isAndroid", true)
-                put("lastSeen", System.currentTimeMillis())
-            }
-
-            var req = Request.Builder()
-                .url(buildUrl("shared_social/voice_rooms/${room.id}/participants/${user.uid}", token))
-                .put(partPayload.toString().toRequestBody(JSON_MEDIA))
-                .build()
-            var resp = client.newCall(req).execute()
-
-            if (resp.code == 401) {
-                resp.close()
-                token = getAuthToken(forceRefresh = true)
-                if (!token.isNullOrBlank()) {
-                    req = Request.Builder()
-                        .url(buildUrl("shared_social/voice_rooms/${room.id}/participants/${user.uid}", token))
-                        .put(partPayload.toString().toRequestBody(JSON_MEDIA))
-                        .build()
-                    resp = client.newCall(req).execute()
-                }
-            }
-
-            val isSuccess = resp.isSuccessful
-            val code = resp.code
-            resp.close()
-
-            if (!isSuccess) {
-                return@withContext Result.failure(Exception("Failed to join room ($code)"))
-            }
-
-            joinVoiceRoomInternal(room)
+            val payload = JSONObject().apply {
+                put("action", "join")
+                put("roomId", room.id)
+                put("password", inputPassword.trim())
+            }.toString()
+            val response = AuthService.postApi("/api/social/voice/token", payload, bearerToken = token)
+            JSONObject(response.getOrElse { throw it })
+            joinVoiceRoomInternal(room, inputPassword.trim())
             fetchVoiceRooms()
             Result.success(Unit)
         } catch (e: Exception) {
@@ -1175,93 +1065,44 @@ object NuxSocialManager {
         }
     }
 
-    private fun joinVoiceRoomInternal(room: NuxVoiceRoom) {
+    private fun joinVoiceRoomInternal(room: NuxVoiceRoom, password: String = "") {
         closeChat()
         _activeVoiceRoom.value = room
-
         voiceRoomSyncJob?.cancel()
         voiceRoomSyncJob = scope.launch {
             while (isActive) {
                 fetchVoiceRoomMessages(room.id)
                 fetchVoiceRooms()
-
                 val curU = getCurrentUser()
-                val tok = getAuthToken()
                 if (curU != null) {
                     try {
-                        val hbUrl = buildUrl("shared_social/voice_rooms/${room.id}/participants/${curU.uid}", tok)
-                        val hbBody = JSONObject().apply {
-                            put("lastSeen", System.currentTimeMillis())
-                        }.toString().toRequestBody(JSON_MEDIA)
-                        client.newCall(Request.Builder().url(hbUrl).patch(hbBody).build()).execute().close()
+                        val tok = getAuthToken(forceRefresh = false)
+                        val heartbeat = JSONObject().put("action", "heartbeat").put("roomId", room.id).toString()
+                        AuthService.postApi("/api/social/voice/room-state", heartbeat, bearerToken = tok)
                     } catch (_: Exception) {}
                 }
-
-                delay(2000)
+                delay(5000)
             }
         }
-
         val user = getCurrentUser()
-        if (user != null) {
-            NuxVoiceManager.joinVoiceRoom(room.id, user)
-        }
+        if (user != null) NuxVoiceManager.joinVoiceRoom(room.id, user, password)
     }
 
     fun leaveVoiceRoom() {
         scope.launch {
-            try {
-                NuxVoiceManager.leaveVoiceRoom()
-            } catch (_: Exception) {}
-
-            val user = getCurrentUser()
+            try { NuxVoiceManager.leaveVoiceRoom() } catch (_: Exception) {}
             val room = _activeVoiceRoom.value
-            val token = getAuthToken()
-
             voiceRoomSyncJob?.cancel()
             voiceRoomSyncJob = null
             _activeVoiceRoom.value = null
             _voiceMessages.value = emptyList()
-
-            if (user != null && room != null) {
+            if (room != null) {
                 try {
-                    val req = Request.Builder()
-                        .url(buildUrl("shared_social/voice_rooms/${room.id}/participants/${user.uid}", token))
-                        .delete()
-                        .build()
-                    client.newCall(req).execute().close()
-
-                    try {
-                        val rootPartReq = Request.Builder()
-                            .url(buildUrl("voice_rooms/${room.id}/participants/${user.uid}", token))
-                            .delete()
-                            .build()
-                        client.newCall(rootPartReq).execute().close()
-                    } catch (_: Exception) {}
-
-                    // Hapus room jika kosong
-                    val checkUrl = buildUrl("shared_social/voice_rooms/${room.id}/participants", token)
-                    val checkResp = client.newCall(Request.Builder().url(checkUrl).get().build()).execute()
-                    val checkBody = checkResp.body?.string() ?: ""
-                    checkResp.close()
-
-                    if (checkBody.isEmpty() || checkBody == "null" || checkBody == "{}" || checkBody == "[]") {
-                        val delReq = Request.Builder()
-                            .url(buildUrl("shared_social/voice_rooms/${room.id}", token))
-                            .delete()
-                            .build()
-                        client.newCall(delReq).execute().close()
-
-                        try {
-                            val rootDelReq = Request.Builder()
-                                .url(buildUrl("voice_rooms/${room.id}", token))
-                                .delete()
-                                .build()
-                            client.newCall(rootDelReq).execute().close()
-                        } catch (_: Exception) {}
-                    }
+                    val token = getAuthToken(forceRefresh = true)
+                    val payload = JSONObject().put("action", "leave").put("roomId", room.id).toString()
+                    AuthService.postApi("/api/social/voice/room-state", payload, bearerToken = token)
                 } catch (_: Exception) {}
             }
-
             fetchVoiceRooms()
         }
     }
@@ -1269,23 +1110,18 @@ object NuxSocialManager {
     private suspend fun fetchVoiceRoomMessages(roomId: String) = withContext(Dispatchers.IO) {
         val token = getAuthToken()
         try {
-            val url = buildUrl("shared_social/voice_rooms/$roomId/messages", token)
-            val resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-            val body = resp.body?.string() ?: ""
-            resp.close()
-
-            if (!resp.isSuccessful || body.isEmpty() || body == "null") {
-                _voiceMessages.value = emptyList()
-                return@withContext
-            }
-
-            val json = JSONObject(body)
-            val msgs = mutableListOf<NuxVoiceMessage>()
-            for (key in json.keys()) {
-                val item = json.getJSONObject(key)
-                msgs.add(
+            val response = AuthService.getApi(
+                "/api/social/voice/room-state?roomId=$roomId&resource=messages",
+                bearerToken = token
+            )
+            val root = JSONObject(response.getOrElse { throw it })
+            val items = root.optJSONArray("messages") ?: org.json.JSONArray()
+            val messages = mutableListOf<NuxVoiceMessage>()
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                messages.add(
                     NuxVoiceMessage(
-                        id = key,
+                        id = item.optString("id", ""),
                         senderId = item.optString("senderId", ""),
                         senderName = item.optString("senderName", "Peserta"),
                         senderPhotoURL = item.optString("senderPhotoURL", ""),
@@ -1295,53 +1131,24 @@ object NuxSocialManager {
                     )
                 )
             }
-            msgs.sortBy { it.timestamp }
-            _voiceMessages.value = msgs
-        } catch (_: Exception) {}
+            _voiceMessages.value = messages.sortedBy { it.timestamp }
+        } catch (_: Exception) {
+            _voiceMessages.value = emptyList()
+        }
     }
 
     suspend fun sendVoiceRoomMessage(text: String): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isSocialFeatureEnabled("voiceEnabled")) return@withContext Result.failure(Exception("Voice Room dinonaktifkan oleh administrator TG Launcher."))
-        val user = getCurrentUser() ?: return@withContext Result.failure(Exception("Belum login"))
         val room = _activeVoiceRoom.value ?: return@withContext Result.failure(Exception("Not in a voice room"))
-        var token = getAuthToken()
-
-        val payload = JSONObject().apply {
-            put("senderId", user.uid)
-            put("senderName", user.username)
-            put("senderPhotoURL", user.photoURL)
-            put("text", text.trim())
-            put("timestamp", System.currentTimeMillis())
-        }
-
+        val token = getAuthToken(forceRefresh = true)
+            ?: return@withContext Result.failure(Exception("Sesi login kedaluwarsa. Silakan login ulang."))
         try {
-            var req = Request.Builder()
-                .url(buildUrl("shared_social/voice_rooms/${room.id}/messages", token))
-                .post(payload.toString().toRequestBody(JSON_MEDIA))
-                .build()
-            var resp = client.newCall(req).execute()
-
-            // Auto retry on 401 Unauthorized
-            if (resp.code == 401) {
-                resp.close()
-                token = getAuthToken(forceRefresh = true)
-                if (!token.isNullOrBlank()) {
-                    req = Request.Builder()
-                        .url(buildUrl("shared_social/voice_rooms/${room.id}/messages", token))
-                        .post(payload.toString().toRequestBody(JSON_MEDIA))
-                        .build()
-                    resp = client.newCall(req).execute()
-                }
-            }
-
-            val isSuccess = resp.isSuccessful
-            val code = resp.code
-            resp.close()
-
-            if (!isSuccess) {
-                return@withContext Result.failure(Exception("Failed to send room message (HTTP $code)"))
-            }
-
+            val payload = JSONObject().apply {
+                put("action", "send_message")
+                put("roomId", room.id)
+                put("text", text.trim())
+            }.toString()
+            AuthService.postApi("/api/social/voice/room-state", payload, bearerToken = token).getOrElse { throw it }
             fetchVoiceRoomMessages(room.id)
             Result.success(Unit)
         } catch (e: Exception) {
