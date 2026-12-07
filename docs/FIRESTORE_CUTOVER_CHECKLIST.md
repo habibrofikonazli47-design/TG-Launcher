@@ -38,6 +38,12 @@ Plan codes are `free` and `premium`. Application settings keys are `accounts`, `
 
 Counts are an audit snapshot, not a migration payload. Do not export secrets, passwords, service-account credentials, or license key values into source control.
 
+## Source access verification (2026-12-08)
+
+The historical TG Launcher Neon production project recorded in earlier setup work is `aged-brook-60915896`. The currently connected Neon account exposes only `little-cell-63202888`, whose `neondb` database has no application tables. The historical project is not present in the active or recoverable project listing for this connection. Do not treat the empty `little-cell` project as the TG Launcher source and do not write migration data there. Re-establish access to `aged-brook-60915896` (or verify the current production `DATABASE_URL` target) before performing the core-data backfill.
+
+The active TG Social Supabase project `fhwsyrabtglrsdrdbzae` is healthy; its inspected public Social tables currently report zero rows. This is only a table inventory, not proof that RTDB has no remaining records. The separate Supabase project `adp` is inactive and must not be modified as part of this cutover without a fresh source-of-truth check.
+
 ## Proposed Firestore collections
 
 - `users/{uid}`: profile, status, role, plan, expiry, feature overrides, limit overrides.
