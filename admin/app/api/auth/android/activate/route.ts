@@ -1,5 +1,6 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { database,ensureSchema } from '@/lib/db';
+import { mirrorLicense, mirrorLicenseDevice, mirrorUserProfile } from '@/lib/firestore-shadow';
 export const runtime='nodejs';
 const FIREBASE_WEB_API_KEY='AIzaSyDIqvaTHjuwNboBXcVDoY1jYJntS0ECsJ0';
 async function identity(token:string){
@@ -70,6 +71,14 @@ export async function POST(req:NextRequest){
   await sql`UPDATE profiles SET id=${user.id},email=${user.email},license_id=${String(license.id)},plan='premium',status='active',expires_at=${expiresAt},updated_at=now() WHERE id=${profile[0].id}`;
   await sql`INSERT INTO licenses(id,user_id,email,plan,status,expires_at) VALUES(${String(license.id)},${user.id},${user.email},'premium','active',${expiresAt}) ON CONFLICT(id) DO UPDATE SET user_id=EXCLUDED.user_id,email=EXCLUDED.email,status='active',expires_at=EXCLUDED.expires_at`;
   await sql`INSERT INTO admin_audit_logs(actor,action,detail) VALUES(${user.id},'license.activate',${JSON.stringify({licenseId:license.id,expiresAt})}::jsonb)`;
+  const [updatedLicense,updatedProfile,updatedDevice]=await Promise.all([
+   sql`SELECT id,license_key,plan,status,max_uses,used_count,duration_days,max_devices,user_id,expires_at,activated_at,created_at,tier FROM license_keys WHERE id=${String(license.id)} LIMIT 1`,
+   sql`SELECT id,email,display_name,role,plan,status,expires_at,feature_overrides,limit_overrides,license_id,created_at,updated_at FROM profiles WHERE id=${user.id} LIMIT 1`,
+   sql`SELECT user_id,device_name,last_seen_at FROM license_devices WHERE license_id=${String(license.id)} AND device_id=${deviceId} LIMIT 1`,
+  ]);
+  if(updatedLicense[0])await mirrorLicense(String(license.id),updatedLicense[0]);
+  if(updatedProfile[0])await mirrorUserProfile(user.id,updatedProfile[0]);
+  if(updatedDevice[0])await mirrorLicenseDevice(String(license.id),deviceId,updatedDevice[0]);
   return NextResponse.json({success:true,isActivated:true,tier:license.tier||'premium',expiresAt:expiresAt||'lifetime',message:'Premium berhasil diaktifkan.'});
  }catch(e){console.error('[activate]',e);return NextResponse.json({error:'Gagal mengaktifkan kode. Coba lagi.'},{status:503});}
 }
