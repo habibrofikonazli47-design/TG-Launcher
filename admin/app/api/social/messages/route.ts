@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { verifySocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
@@ -27,7 +27,7 @@ function validConversationId(id: string, uid: string) {
   if (parts.length !== 2 || !parts.includes(uid) || parts.some((part) => !/^[A-Za-z0-9_-]{1,128}$/.test(part))) return null;
   return parts.sort();
 }
-function serializeMessage(doc: FirebaseFirestore.QueryDocumentSnapshot) {
+function serializeMessage(doc: QueryDocumentSnapshot) {
   const data = doc.data();
   const created = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.created_at || null;
   return {
