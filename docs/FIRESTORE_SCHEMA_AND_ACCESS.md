@@ -28,9 +28,9 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 | `socialConversations/{id}/members` | Firebase UID | Membership index | Server-only writes |
 | `socialConversations/{id}/messages` | Message ID | Chat messages | Sender UID from token; membership check; bounded content and pagination |
 | `socialConversations/{id}/typing` | Firebase UID | Short-lived typing state | Server verifies accepted friendship; TTL/expiry enforced |
-| `socialVoiceRooms` | Room ID | Voice room metadata | Server verifies room visibility and entitlement |
-| `socialVoiceRooms/{id}/participants` | Firebase UID | Room presence and heartbeat | Server verifies membership and participant limits |
-| `socialVoiceRooms/{id}/messages` | Message ID | Ephemeral room chat | Server verifies active room membership |
+| `socialVoiceRooms` | Room ID | Voice room metadata, visibility, capacity, active state, password hash only if password-lock is retained | Server verifies room visibility, entitlement, and host/admin ownership; never return password hashes |
+| `socialVoiceRooms/{id}/participants` | Firebase UID | Room presence and heartbeat | Server transaction enforces membership and participant limits; server timestamps and expiry |
+| `socialVoiceRooms/{id}/messages` | Message ID | Ephemeral room chat | Server derives sender UID/name from verified identity, validates bounded text, and verifies active room membership |
 | `worldInvites` | Invite ID | Private-world invitations | Server verifies inviter, friend relationship, expiry and one-time use |
 
 ## Data invariants
@@ -42,6 +42,8 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 5. Use bounded page sizes and stable ordering for messages, friends, audit events, and room participants.
 6. Use deterministic IDs or idempotency keys for backfill and retryable writes. Preserve source IDs where possible.
 7. Expire transient presence/typing/participant records through explicit expiry fields and scheduled cleanup; do not assume Firestore TTL is configured.
+8. Voice-room join/capacity checks must be transactional; client-side participant counts are display-only and cannot authorize admission.
+9. Never persist plaintext voice-room passwords or trust client-supplied sender identity, host identity, or authoritative timestamps.
 8. Do not dual-write production data until retries, idempotency, reconciliation, and partial-failure behavior are tested.
 
 ## Current implementation boundaries
@@ -49,7 +51,7 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 - Firestore Admin SDK connectivity is available through `admin/lib/firebase-admin.ts`.
 - `/api/social/typing` already uses Firestore for typing documents.
 - Profile, friends, search, presence, messages, voice-room metadata, and world-invite operations still include Supabase/Neon paths.
-- Android `NuxSocialManager.kt` still has direct legacy RTDB reads/writes for profile fallback/mirroring and voice-room metadata, participants, and voice-room messages.
+- Android `NuxSocialManager.kt` still has direct legacy RTDB reads/writes for profile fallback/mirroring and voice-room metadata, participants, heartbeat, cleanup, and voice-room messages. Current password checks and participant capacity checks are client-side; they must be moved to server enforcement before Firestore cutover.
 - LiveKit remains the media transport; moving room metadata to Firestore does not replace LiveKit.
 
 ## Deploying rules
