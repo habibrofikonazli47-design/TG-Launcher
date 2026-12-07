@@ -53,11 +53,10 @@ android {
             useSupportLibrary = true
         }
 
-        // Ship a universal ARM APK for both 64-bit and 32-bit Android userspace.
-        // Infinix Smart 10 (X6725) supports arm64-v8a and armeabi-v7a.
+        // Ship an ARM64-only APK to avoid bundling unused 32-bit native libraries.
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
+            abiFilters.add("arm64-v8a")
         }
     }
 
