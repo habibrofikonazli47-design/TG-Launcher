@@ -44,7 +44,7 @@ Status: design baseline for the `firebase-firestore-migration` branch. This docu
 7. Expire transient presence/typing/participant records through explicit expiry fields and scheduled cleanup; do not assume Firestore TTL is configured.
 8. Voice-room join/capacity checks must be transactional; client-side participant counts are display-only and cannot authorize admission.
 9. Never persist plaintext voice-room passwords or trust client-supplied sender identity, host identity, or authoritative timestamps.
-8. Do not dual-write production data until retries, idempotency, reconciliation, and partial-failure behavior are tested.
+10. Do not dual-write production data until retries, idempotency, reconciliation, and partial-failure behavior are tested.
 
 ## Current implementation boundaries
 
@@ -87,3 +87,30 @@ The migration should expose authenticated server operations with the following r
 - Keep LiveKit token issuance separate from room chat and participant heartbeat operations. Never infer media authorization merely from possession of a room ID.
 - Do not switch Android call sites until every operation above is implemented and tested against the existing UI lifecycle, background behavior, and room polling cadence.
 - Current production entitlement checks still read Neon and room metadata still proxies the Social backend. Keep those checks intact until the Neon source project is restored and the authoritative account/entitlement data has been migrated and reconciled.
+
+
+## Database retirement order (mandatory; not yet authorized)
+
+The requested end state is Firestore-only for application data, while Firebase Authentication remains the identity provider and LiveKit remains the media transport. “Turn off old databases” means retiring Neon PostgreSQL, Supabase TG Social, and Firebase Realtime Database only after their respective data domains have passed the gates below. It does **not** mean disabling Firebase Authentication.
+
+| Legacy service | What must be migrated and proven first | Retirement condition |
+|---|---|---|
+| Neon PostgreSQL | Profiles, plans, app settings, entitlements/feature overrides, license keys and device activations, announcements, admin audit logs, plus any additional tables discovered in a fresh schema inventory | Source project identity and full export are verified; destination counts and stable IDs reconcile; admin/login/license/update integration tests pass; production reads/writes no longer depend on Neon; rollback window ends |
+| Supabase TG Social | Profiles, friendships, conversations, members, messages, reports, room metadata, and any active world/social tables | Full table and storage inventory is reconciled; Firestore endpoints preserve authorization and moderation behavior; Android tests pass; telemetry confirms no Supabase traffic |
+| Firebase Realtime Database | Legacy profile fallback/mirrors, voice room metadata, participants, heartbeat, cleanup, and voice-room messages | Every Android RTDB call site has a tested server API replacement; old-client compatibility window ends; RTDB telemetry confirms no remaining reads/writes |
+
+### Current hard blocker
+
+The historical Neon source project expected by the migration is `aged-brook-60915896`. The currently connected Neon account only exposes `little-cell-63202888`, which is not the verified TG Launcher source and must not be used as a substitute. The historical project is not currently present in the recoverable-project listing either. No backfill or destructive action may target the unrelated project. Restore access to the correct Neon project or have the production Vercel database connection independently verified against that exact source before starting Neon export/backfill.
+
+### Final shutdown checklist
+
+- [ ] Identify and verify every production source database and its project/database identity.
+- [ ] Create encrypted, restorable backups of each source; never commit credentials or raw license secrets.
+- [ ] Complete idempotent backfill and reconcile per-collection/table counts, IDs, and critical field values.
+- [ ] Complete parity tests for login, registration, admin settings, Free/Premium entitlements, licenses/devices, announcements, audit logs, friends, chat, presence, voice rooms, world invites, and app updates.
+- [ ] Switch production reads/writes to Firestore behind a reversible release/feature flag.
+- [ ] Observe production telemetry and confirm zero legacy database dependencies for the agreed rollback window.
+- [ ] Obtain explicit final approval before disabling each legacy service; disable in a controlled order and retain backups through the retention period.
+
+No legacy database has been disabled by this migration branch. This section is a retirement plan, not a claim that cutover is complete.
