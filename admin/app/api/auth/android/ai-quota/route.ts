@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { database, ensureSchema } from '@/lib/db';
+import { mirrorAiUsage, mirrorAppSetting, mirrorPlan, mirrorUserProfile } from '@/lib/firestore-shadow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,14 +23,14 @@ async function verifyToken(token: string): Promise<{ uid: string; email: string 
 async function getQuota(uid: string, consume: boolean) {
   await ensureSchema();
   const sql = database();
-  const profiles = await sql`SELECT plan,status,expires_at FROM profiles WHERE id=${uid} LIMIT 1`;
+  const profiles = await sql`SELECT id,email,display_name,role,plan,status,expires_at,feature_overrides,limit_overrides,license_id,created_at,updated_at FROM profiles WHERE id=${uid} LIMIT 1`; if(profiles[0])await mirrorUserProfile(uid,profiles[0]);
   const profile = profiles[0];
   const expiry = profile?.expires_at ? new Date(profile.expires_at) : null;
   const premium = profile?.plan === 'premium' && profile?.status === 'active' && (!expiry || expiry.getTime() > Date.now());
   const code = premium ? 'premium' : 'free';
-  const planRows = await sql`SELECT limits FROM plans WHERE code=${code} LIMIT 1`;
+  const planRows = await sql`SELECT code,name,features,limits,updated_at FROM plans WHERE code=${code} LIMIT 1`; if(planRows[0])await mirrorPlan(code,planRows[0]);
   const limits = planRows[0]?.limits || {};
-  const aiSettingsRows = await sql`SELECT value FROM app_settings WHERE key='ai' LIMIT 1`;
+  const aiSettingsRows = await sql`SELECT key,value,updated_by FROM app_settings WHERE key='ai' LIMIT 1`; if(aiSettingsRows[0])await mirrorAppSetting('ai',aiSettingsRows[0].value,String(aiSettingsRows[0].updated_by||'system'));
   const aiSettings = aiSettingsRows[0]?.value || {};
   const configuredDailyLimit = premium ? aiSettings.premiumDailyQuota : aiSettings.freeDailyQuota;
   const dailyLimit = Number.isInteger(configuredDailyLimit)
@@ -44,7 +45,9 @@ async function getQuota(uid: string, consume: boolean) {
     usedCount += 1;
   }
   const remainingQuota = isUnlimited ? -1 : Math.max(0, dailyLimit - usedCount);
-  return { success: true, date: new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10), usedCount, remainingQuota, dailyLimit, isUnlimited, allowed };
+  const date = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await mirrorAiUsage(uid,date,usedCount);
+  return { success: true, date, usedCount, remainingQuota, dailyLimit, isUnlimited, allowed };
 }
 
 async function authorized(req: NextRequest) {
