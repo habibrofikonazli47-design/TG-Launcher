@@ -1,0 +1,91 @@
+# Firebase Firestore Cutover Checklist
+
+## Purpose
+
+Move TG Launcher application data to Firebase Firestore while retaining Firebase Authentication. This is a staged migration plan; it does not authorize deleting or disabling any existing database.
+
+## Audited production architecture
+
+- Firebase Authentication is the Android identity provider.
+- Firebase project: `tg-launcher-d0912`.
+- Firestore Admin SDK connectivity from Vercel was previously verified; the diagnostic reported zero collections at that time.
+- Neon PostgreSQL currently backs admin configuration, user profiles/entitlements, plans, licenses, announcements, and audit logs.
+- Supabase Edge Function currently backs TG Social operations.
+- Android still contains legacy Firebase Realtime Database references for selected Social/Voice paths.
+
+## Read-only Neon inventory (2026-12-08)
+
+The linked Neon project has these application tables and row counts:
+
+| Table | Rows |
+|---|---:|
+| profiles | 6 |
+| plans | 2 |
+| app_settings | 8 |
+| license_keys | 11 |
+| licenses | 0 |
+| license_devices | 0 |
+| announcements | 0 |
+| admin_audit_logs | 138 |
+| social_profiles | 0 |
+| social_friendships | 0 |
+| social_conversations | 0 |
+| social_conversation_members | 0 |
+| social_messages | 0 |
+| social_voice_rooms | 0 |
+
+Plan codes are `free` and `premium`. Application settings keys are `accounts`, `appearance`, `game`, `general`, `renderer`, `security`, `social`, and `updates`.
+
+Counts are an audit snapshot, not a migration payload. Do not export secrets, passwords, service-account credentials, or license key values into source control.
+
+## Proposed Firestore collections
+
+- `users/{uid}`: profile, status, role, plan, expiry, feature overrides, limit overrides.
+- `plans/{planCode}`: feature and limit definitions.
+- `appSettings/{key}`: admin-managed settings.
+- `licenseKeys/{licenseId}`: license metadata and activation state; protect key material.
+- `licenseDevices/{licenseId_deviceId}`: device activation records.
+- `announcements/{announcementId}`: announcement content and targeting.
+- `adminAuditLogs/{eventId}`: append-only admin audit records.
+- `socialProfiles/{uid}`, `socialPresence/{uid}`.
+- `socialFriendships/{friendshipId}`.
+- `socialConversations/{conversationId}`, with `members`, `messages`, and `typing` subcollections.
+- `socialVoiceRooms/{roomId}`, with `participants` and transient `messages` subcollections.
+- `worldInvites/{inviteId}`.
+
+## Required migration controls
+
+1. Keep Neon, Supabase, and legacy RTDB available during migration.
+2. Implement Firestore server-side repositories using Firebase Admin SDK only. Never ship service-account credentials in the Android APK.
+3. Keep Firestore client rules deny-by-default; route privileged operations through authenticated server endpoints.
+4. Validate Firebase ID tokens on every user-scoped API request. Derive UID from the verified token, never from an untrusted request body.
+5. Preserve authorization semantics: admin roles, Free/Premium entitlement precedence, expiry, per-user overrides, license limits, friend visibility, room membership, and LiveKit authorization.
+6. Back up/export source data securely; compare source and destination counts and stable IDs before any read cutover.
+7. Prefer staged read cutover by domain. Dual-write only with idempotency keys and reconciliation; avoid uncoordinated dual writes.
+8. Run integration tests for login, registration, profile, plans, admin settings, licenses, friends, chat, presence, typing, voice, world invites, and update configuration.
+9. Monitor errors and compare read/write telemetry before disabling any legacy path.
+10. Do not delete source data or credentials until an explicit retention and rollback window has passed.
+
+## Cutover order
+
+1. Core account profiles, plans, app settings, and admin entitlements.
+2. License keys, device activations, announcements, and audit logs.
+3. Social profiles, friendships, search, and presence.
+4. Conversations, messages, and typing indicators.
+5. Voice room metadata, participants, and transient messages; retain LiveKit as the media transport.
+6. World invites and any remaining legacy RTDB paths.
+7. Final verification, rollback window, then retire Neon/Supabase/RTDB only after telemetry confirms zero production dependencies.
+
+## Current status
+
+- [x] Android install and launch confirmed by user on TG Launcher 1.1.7-tg404 (ARM64-only).
+- [x] User login and registration confirmed by user.
+- [x] Newly registered account visible in Admin Panel confirmed by user.
+- [x] Read-only Neon inventory collected.
+- [ ] Firestore collection schemas and security model implemented.
+- [ ] Secure backfill and reconciliation completed.
+- [ ] All API routes switched and integration-tested.
+- [ ] Android legacy RTDB callers removed.
+- [ ] Production cutover and rollback window completed.
+- [ ] Legacy databases retired.
+
