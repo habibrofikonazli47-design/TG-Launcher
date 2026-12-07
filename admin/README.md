@@ -1,26 +1,38 @@
-# TG Launcher Admin Panel
+# TG Launcher Admin
 
-Separate Next.js application deployed on Vercel from the `admin/` root directory.
+Next.js Admin Panel for TG Launcher. The current migration target is Firebase Authentication + Firebase Firestore, with LiveKit retained for real-time voice and private-world transport.
 
-## Production environment variables
+## Required Vercel environment variables
 
-Required for the core admin panel and Neon database:
+- FIREBASE_SERVICE_ACCOUNT_JSON — Firebase Admin service-account JSON for project tg-launcher-d0912. Keep this secret and server-only.
+- ADMIN_EMAIL — authorized Admin Panel email.
+- ADMIN_PASSWORD_HASH — PBKDF2 password hash for the Admin Panel.
+- ADMIN_SESSION_SECRET — HMAC/session and encrypted LiveKit credential key.
+- RESEND_API_KEY and OTP_FROM_EMAIL — required only if email OTP is enabled.
 
-- `DATABASE_URL` — Neon PostgreSQL connection string (use the pooled connection string for Vercel serverless traffic).
-- `ADMIN_EMAIL` — admin login email; this is also the username accepted by the login form.
-- `ADMIN_PASSWORD_HASH` — PBKDF2-SHA256 password hash in the format `pbkdf2$<iterations>$<salt-string>$<128-character-hex-digest>`. Use at least 100,000 iterations.
-- `ADMIN_SESSION_SECRET` — long, random secret used to sign admin sessions and encrypt stored LiveKit credentials. Keep it stable; rotating it also requires entering the LiveKit API key and secret again in the admin panel.
-
-Required only when the Supabase-backed Social & Voice service is enabled:
-
-- `TG_SOCIAL_SUPABASE_FUNCTION_URL` — URL of the Social Edge Function endpoint.
-- `TG_SOCIAL_SUPABASE_PUBLISHABLE_KEY` — publishable key for that Edge Function.
-- `TG_SOCIAL_ADMIN_SIGNING_PRIVATE_KEY` — Ed25519 private key used to sign short-lived admin assertions for Social moderation and private-world invitation operations. Store the PEM value with newline handling supported by Vercel environment variables.
+Do not expose the Firebase service account, LiveKit API secret, or Admin session secret to the browser or Android APK.
 
 ## Database architecture
 
-- Neon PostgreSQL is the primary database for admin accounts, member profiles, plans, licenses, app settings, announcements, AI usage, and audit logs.
-- Supabase is used separately for the Social & Voice Edge Function service. The Supabase service-role key must not be exposed to the browser or placed in Android builds.
-- LiveKit server URL, API key, and API secret are configured in the authenticated admin panel. Credentials are encrypted at rest using `ADMIN_SESSION_SECRET`; the public app configuration endpoint never returns those credentials.
+- Firebase Authentication remains the identity provider for launcher accounts.
+- Firebase Firestore is the target primary database for user profiles, plans, entitlements, license fingerprints, device registrations, app settings, AI quota, audit logs, Social profiles, friendships, chat, voice-room metadata, and private-world invitations.
+- LiveKit remains the real-time audio / transport service. Its server URL and credentials are managed in Admin settings; credentials are encrypted at rest.
+- Firestore access from the application currently uses trusted Next.js server routes and Firebase Admin SDK. firestore.rules intentionally denies direct client reads/writes until per-collection rules are reviewed.
+- firestore.indexes.json contains the composite indexes required for private-world invitation queries. Deploy indexes to Firebase before enabling that feature.
 
-The admin session is HMAC-signed and does not depend on Supabase Auth. Admin API routes validate the session before accessing Neon data. Keep production secrets in Vercel Environment Variables and never commit them to the repository.
+## Cutover safety
+
+The legacy Neon and Supabase services have been paused/disabled. Do not re-enable them as a fallback. Do not claim migration completion until the Firestore preview build succeeds and the end-to-end checks in docs/FIREBASE_FIRESTORE_MIGRATION_PLAN.md pass.
+
+The old database contents were not automatically imported after the legacy services were stopped. Existing Firebase Auth identities remain; account entitlements and license records must be verified in Firestore and restored through the Admin Panel if they are absent.
+
+## Development
+
+Run the Admin app from the admin directory:
+
+    npm install
+    npm run dev
+
+Build verification:
+
+    npm run build
