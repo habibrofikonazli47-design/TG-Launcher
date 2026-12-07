@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Firestore } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { verifySocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
@@ -24,7 +24,7 @@ function dateValue(value: any): Date | null {
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
-async function isFriend(db: FirebaseFirestore.Firestore,uid: string,otherUid: string) {
+async function isFriend(db: Firestore,uid: string,otherUid: string) {
   const snapshot = await db.collection('socialFriendships').where('participantUids','array-contains',uid).limit(500).get();
   return snapshot.docs.some((doc) => {
     const data = doc.data();
