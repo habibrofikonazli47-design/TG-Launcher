@@ -118,7 +118,8 @@ The search also found the Neon driver dependency in `admin/package.json`. Remove
 - [ ] Backfill and reconciliation completed for all accessible/exportable data; explicitly skipped inaccessible or non-exportable data is recorded with known scope and accepted loss.
 - [x] Profile and presence API routes have non-blocking Firestore shadow writes on the migration branch; Supabase remains authoritative.
 - [x] Admin users, plans, and settings routes have best-effort Firestore shadow writes on the migration branch; Neon remains authoritative and no read cutover has occurred.
-- [x] License key metadata (fingerprint only), device bindings, Android activation results, entitlement profile/plan reads, public app config, and daily AI quota snapshots now have best-effort Firestore shadow writes; Neon remains authoritative and no read cutover has occurred.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
+- [x] License key metadata (fingerprint only), device bindings, Android activation results, entitlement profile/plan reads, public app config, and daily AI quota snapshots now have best-effort Firestore shadow writes; Neon remains authoritative and no read cutover has occurred.
+- [x] Selected admin audit events (user entitlement, plan, settings, license operations, Android license activation) also have best-effort Firestore shadows; Neon audit log remains authoritative.\n- [ ] Shadow-write parity, error monitoring, and authenticated end-to-end tests completed.\n- [ ] Remaining API routes switched and integration-tested.
 - [ ] Android legacy RTDB callers removed.
 - [ ] Production cutover and rollback window completed.
 - [ ] Legacy databases retired.
