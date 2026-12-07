@@ -467,122 +467,39 @@ object NuxSocialManager {
     suspend fun fetchUserProfile(uid: String, token: String?): NuxUserProfile? = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val cached = profileCache[uid]
-        if (cached != null && (now - cached.timestamp) < 10_000L) {
-            return@withContext cached.profile
-        }
-
+        if (cached != null && (now - cached.timestamp) < 10_000L) return@withContext cached.profile
         try {
-            // 1. shared_social/public_profiles/{uid}
-            var url = buildUrl("shared_social/public_profiles/$uid", token)
-            var resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-            var body = resp.body?.string() ?: ""
-            resp.close()
-
-            // 2. Fallback android/users/{uid}/profile
-            if (!resp.isSuccessful || body.isEmpty() || body == "null") {
-                url = buildUrl("android/users/$uid/profile", token)
-                resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-                body = resp.body?.string() ?: ""
-                resp.close()
-            }
-
-            // 3. Fallback windows/users/{uid}/profile
-            if (!resp.isSuccessful || body.isEmpty() || body == "null") {
-                url = buildUrl("windows/users/$uid/profile", token)
-                resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-                body = resp.body?.string() ?: ""
-                resp.close()
-            }
-
-            // 4. Fallback legacy users/{uid}/profile
-            if (!resp.isSuccessful || body.isEmpty() || body == "null") {
-                url = buildUrl("users/$uid/profile", token)
-                resp = client.newCall(Request.Builder().url(url).get().build()).execute()
-                body = resp.body?.string() ?: ""
-                resp.close()
-            }
-
-            if (body.isNotEmpty() && body != "null") {
-                val json = JSONObject(body)
-                val uname = json.optString("username", "")
-                var photo = json.optString("photoURL", json.optString("photoUrl", ""))
-                val status = json.optString("status", "offline")
-                val lastOnline = if (json.has("lastOnline")) json.optLong("lastOnline") else null
-                val platform = json.optString("platform", "windows")
-                val isAndroid = json.optBoolean("isAndroid", platform.equals("android", ignoreCase = true))
-                val isVerified = json.optBoolean("verified", false) ||
-                        json.optBoolean("isVerified", false) ||
-                        json.optString("badge", "").equals("verified", ignoreCase = true)
-                val isPremium = json.optBoolean("isPremium", false) ||
-                        json.has("subscription") && json.optJSONObject("subscription")?.has("tier") == true
-                val inGameInstance = if (json.has("inGameInstance") && !json.isNull("inGameInstance")) json.optString("inGameInstance") else null
-
-                // Fallback avatar jika photo kosong: Cek akun Minecraft user di Firebase
-                if (photo.isBlank()) {
-                    try {
-                        val userUrl = buildUrl("users/$uid", token)
-                        val uResp = client.newCall(Request.Builder().url(userUrl).get().build()).execute()
-                        val uBody = uResp.body?.string() ?: ""
-                        uResp.close()
-                        if (uBody.isNotEmpty() && uBody != "null") {
-                            val uJson = JSONObject(uBody)
-                            if (uJson.has("accounts")) {
-                                val accs = uJson.optJSONArray("accounts")
-                                if (accs != null && accs.length() > 0) {
-                                    for (i in 0 until accs.length()) {
-                                        val acc = accs.optJSONObject(i) ?: continue
-                                        val mcUuid = acc.optString("uuid", "")
-                                        val mcUname = acc.optString("username", "")
-                                        if (mcUuid.isNotEmpty()) {
-                                            photo = "https://mc-heads.net/avatar/$mcUuid/100"
-                                            break
-                                        } else if (mcUname.isNotEmpty()) {
-                                            photo = "https://mc-heads.net/avatar/$mcUname/100"
-                                            break
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {}
-
-                    // Fallback umum menggunakan username
-                    if (photo.isBlank() && uname.isNotBlank()) {
-                        photo = "https://mc-heads.net/avatar/$uname/100"
-                    }
-
-                    // Sinkronkan photoURL kembali ke shared_social/public_profiles/$uid
-                    if (photo.isNotBlank()) {
-                        try {
-                            val syncPayload = JSONObject().apply { put("photoURL", photo) }.toString().toRequestBody(JSON_MEDIA)
-                            val syncReq = Request.Builder()
-                                .url(buildUrl("shared_social/public_profiles/$uid", token))
-                                .patch(syncPayload)
-                                .build()
-                            client.newCall(syncReq).execute().close()
-                        } catch (_: Exception) {}
-                    }
-                }
-
-                if (uname.isNotEmpty()) {
-                    val prof = NuxUserProfile(
-                        uid = uid,
-                        username = uname,
-                        photoURL = photo,
-                        status = status,
-                        lastOnline = lastOnline,
-                        platform = platform,
-                        isAndroid = isAndroid,
-                        isVerified = isVerified,
-                        isPremium = isPremium,
-                        inGameInstance = inGameInstance
-                    )
-                    profileCache[uid] = CachedProfile(prof, now)
-                    return@withContext prof
-                }
-            }
-        } catch (_: Exception) {}
-        null
+            val activeToken = token ?: getAuthToken(forceRefresh = false) ?: return@withContext null
+            val result = AuthService.getApi("/api/social/profile?uid=$uid", bearerToken = activeToken)
+            val root = JSONObject(result.getOrElse { throw it })
+            val json = root.optJSONObject("profile") ?: return@withContext null
+            val uname = json.optString("username", "")
+            if (uname.isBlank()) return@withContext null
+            var photo = json.optString("avatar_url", "")
+            if (photo.isBlank()) photo = "https://mc-heads.net/avatar/$uname/100"
+            val status = json.optString("presence", "offline")
+            val lastSeen = json.optString("last_seen_at", "")
+            val lastOnline = try { java.time.Instant.parse(lastSeen).toEpochMilli() } catch (_: Exception) { null }
+            val platform = json.optString("platform", "android")
+            val isAndroid = platform.equals("android", ignoreCase = true)
+            val profile = NuxUserProfile(
+                uid = uid,
+                username = uname,
+                photoURL = photo,
+                status = status,
+                lastOnline = lastOnline,
+                platform = platform,
+                isAndroid = isAndroid,
+                isVerified = json.optBoolean("isVerified", false),
+                isPremium = json.optBoolean("isPremium", false),
+                inGameInstance = null
+            )
+            profileCache[uid] = CachedProfile(profile, now)
+            profile
+        } catch (e: Exception) {
+            Log.w(TAG, "Firestore TG Social profile fetch failed", e)
+            null
+        }
     }
 
     suspend fun searchUser(query: String) = withContext(Dispatchers.IO) {
