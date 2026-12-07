@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
     }
     const ref = db.collection('socialProfiles').doc(targetUid);
     let snapshot = await ref.get();
+    if (!snapshot.exists && targetUid !== user.uid) return json({ error:'Profil pengguna tidak ditemukan.' },404);
     if (!snapshot.exists) {
       const username = user.username || 'TG Player';
       await db.runTransaction(async (tx) => {
