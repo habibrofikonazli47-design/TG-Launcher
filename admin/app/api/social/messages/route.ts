@@ -10,7 +10,7 @@ export async function GET(req:NextRequest){
  if(!(await enabled())) return NextResponse.json({error:'Chat dinonaktifkan oleh admin TG.'},{status:403});
  const user=await verifySocialIdentity(req);if(!user)return NextResponse.json({error:'Token TG tidak valid.'},{status:401});
  const response=await proxySocialRequest(req,'messages');
- if(response.ok){try{const payload=await response.clone().json();const conversationId=String(req.nextUrl.searchParams.get('conversationId')||'');const parts=conversationId.startsWith('dm_')?conversationId.slice(3).split('_'):[];if(parts.length===2&&parts.includes(user.uid)&&parts.every((x:string)=>/^[A-Za-z0-9_-]{1,128}$/.test(x))){const messages=Array.isArray(payload?.messages)?payload.messages:[];await Promise.all(messages.map((row:any)=>mirrorSocialConversationMessage(conversationId,parts,row)));}}catch(error){console.error('[tg-social-message-shadow:get]',error);}}
+ if(response.ok){try{const payload=await response.clone().json();const conversationId=String(req.nextUrl.searchParams.get('conversationId')||'');const parts=conversationId.startsWith('dm_')?conversationId.slice(3).split('_'):[];if(parts.length===2&&parts.includes(user.uid)&&parts.every((x:string)=>/^[A-Za-z0-9_-]{1,128}$/.test(x))){const messages=Array.isArray(payload?.messages)?payload.messages:[];await Promise.all(messages.slice(-25).map((row:any)=>mirrorSocialConversationMessage(conversationId,parts,row)));}}catch(error){console.error('[tg-social-message-shadow:get]',error);}}
  return response;
 }
 export async function POST(req:NextRequest){
