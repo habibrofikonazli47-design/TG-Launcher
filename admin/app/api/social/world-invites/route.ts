@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const auth = await identity(req);
-  if ('error' in auth) return auth.error;
+  if (!auth.ok) return auth.response;
   const body = await req.clone().json().catch(() => ({}));
   const action = String(body.action || '');
   try {
