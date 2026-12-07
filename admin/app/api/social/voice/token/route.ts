@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { getAppSetting, getPlan, getUserProfile } from '@/lib/firestore-repository';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
-import { verifySocialIdentity } from '@/lib/social-auth';
+import { verifySocialIdentity, type SocialIdentity } from '@/lib/social-auth';
 import { decryptLiveKitSecret } from '@/lib/livekit-config';
 
 export const runtime = 'nodejs';
@@ -70,18 +70,18 @@ function passwordMatches(password: string,salt: string,hash: string) {
   return actual.length === expected.length && timingSafeEqual(actual,expected);
 }
 
-async function authorize(req: NextRequest) {
-  if (!(await isSocialFeatureEnabled('voiceEnabled',true))) return { error:json({ error:'Voice TG dinonaktifkan oleh admin.' },403) } as const;
-  if (!(await isSocialFeatureEnabled('livekitEnabled',false))) return { error:json({ error:'Server Voice Room belum diaktifkan oleh admin TG Launcher.' },403) } as const;
+type AuthorizationResult = { ok:true; user:SocialIdentity } | { ok:false; response:NextResponse };
+async function authorize(req: NextRequest): Promise<AuthorizationResult> {
+  if (!(await isSocialFeatureEnabled('voiceEnabled',true))) return { ok:false,response:json({ error:'Voice TG dinonaktifkan oleh admin.' },403) };
+  if (!(await isSocialFeatureEnabled('livekitEnabled',false))) return { ok:false,response:json({ error:'Server Voice Room belum diaktifkan oleh admin TG Launcher.' },403) };
   const user = await verifySocialIdentity(req);
-  if (!user) return { error:json({ error:'Token TG tidak valid.' },401) } as const;
-  if (!(await hasVoiceRoomEntitlement(user.uid))) return { error:json({ error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG Launcher.' },403) } as const;
-  return { user } as const;
+  if (!user) return { ok:false,response:json({ error:'Token TG tidak valid.' },401) };
+  if (!(await hasVoiceRoomEntitlement(user.uid))) return { ok:false,response:json({ error:'Akses Voice Room belum diberikan untuk akun ini oleh admin TG Launcher.' },403) };
+  return { ok:true,user };
 }
-
 export async function GET(req: NextRequest) {
   const auth = await authorize(req);
-  if ('error' in auth) return auth.error;
+  if (!auth.ok) return auth.response;
   try {
     const { db } = firebaseAdminFirestore();
     const [roomSnapshot,friendSnapshot] = await Promise.all([
