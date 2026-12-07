@@ -461,7 +461,7 @@ async function handle(req: Request) {
       return reply({
         success: true,
         hosted: hosted || [],
-        invitations: (invited || []).map((x: any) => ({ ...x.session, host: names.get(x.session?.host_uid) || null })),
+        invitations: (invited || []).map((x: any) => ({ ...x.session, memberStatus: x.status, host: names.get(x.session?.host_uid) || null })),
       });
     }
 
