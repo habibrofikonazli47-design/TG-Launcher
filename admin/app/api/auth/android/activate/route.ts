@@ -1,6 +1,6 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { database,ensureSchema } from '@/lib/db';
-import { mirrorLicense, mirrorLicenseDevice, mirrorUserProfile } from '@/lib/firestore-shadow';
+import { mirrorAuditLog, mirrorLicense, mirrorLicenseDevice, mirrorUserProfile } from '@/lib/firestore-shadow';
 export const runtime='nodejs';
 const FIREBASE_WEB_API_KEY='AIzaSyDIqvaTHjuwNboBXcVDoY1jYJntS0ECsJ0';
 async function identity(token:string){
@@ -79,6 +79,7 @@ export async function POST(req:NextRequest){
   if(updatedLicense[0])await mirrorLicense(String(license.id),updatedLicense[0]);
   if(updatedProfile[0])await mirrorUserProfile(user.id,updatedProfile[0]);
   if(updatedDevice[0])await mirrorLicenseDevice(String(license.id),deviceId,updatedDevice[0]);
+  await mirrorAuditLog(user.id,'license.activate',{licenseId:String(license.id),expiresAt});
   return NextResponse.json({success:true,isActivated:true,tier:license.tier||'premium',expiresAt:expiresAt||'lifetime',message:'Premium berhasil diaktifkan.'});
  }catch(e){console.error('[activate]',e);return NextResponse.json({error:'Gagal mengaktifkan kode. Coba lagi.'},{status:503});}
 }
