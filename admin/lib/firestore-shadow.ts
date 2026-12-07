@@ -118,3 +118,72 @@ export function mirrorAuditLog(actor: string, action: string, detail: Record<str
     eventAt: FieldValue.serverTimestamp(),
   });
 }
+
+export async function mirrorSocialFriendship(row: Record<string, any>) {
+  try {
+    const id = String(row.id ?? '').trim();
+    const requesterUid = String(row.requester_id ?? '').trim();
+    const addresseeUid = String(row.addressee_id ?? '').trim();
+    if (!id || !requesterUid || !addresseeUid) return false;
+    const { db } = firebaseAdminFirestore();
+    await db.collection('socialFriendships').doc(id).set({
+      id,
+      requesterUid,
+      addresseeUid,
+      participantUids: [requesterUid, addresseeUid].sort(),
+      status: ['pending', 'accepted', 'blocked'].includes(String(row.status)) ? row.status : 'pending',
+      sourceCreatedAt: row.created_at ?? null,
+      sourceUpdatedAt: row.updated_at ?? null,
+      shadowUpdatedAt: FieldValue.serverTimestamp(),
+      migrationSource: 'supabase-shadow-write',
+      schemaVersion: 1,
+    }, { merge: true });
+    return true;
+  } catch (error) {
+    console.error('[tg-firestore-shadow] socialFriendships', error instanceof Error ? error.message : 'unknown error');
+    return false;
+  }
+}
+
+export async function mirrorSocialConversationMessage(conversationId: string, participants: string[], row: Record<string, any>) {
+  try {
+    const id = String(row.id ?? '').trim();
+    if (!/^[A-Za-z0-9_-]{1,180}$/.test(conversationId) || !/^[A-Za-z0-9_-]{1,180}$/.test(id)) return false;
+    const { db } = firebaseAdminFirestore();
+    const conversation = db.collection('socialConversations').doc(conversationId);
+    const batch = db.batch();
+    batch.set(conversation, {
+      id: conversationId,
+      type: 'direct',
+      participantUids: [...new Set(participants)].sort(),
+      source: 'supabase',
+      shadowUpdatedAt: FieldValue.serverTimestamp(),
+      schemaVersion: 1,
+    }, { merge: true });
+    for (const uid of [...new Set(participants)]) {
+      if (/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
+        batch.set(conversation.collection('members').doc(uid), {
+          uid,
+          addedByMigration: true,
+          shadowUpdatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
+    }
+    batch.set(conversation.collection('messages').doc(id), {
+      id,
+      senderUid: String(row.sender_id ?? ''),
+      body: String(row.body ?? '').slice(0, 4000),
+      attachmentUrl: String(row.attachment_url ?? '').slice(0, 2048),
+      sourceCreatedAt: row.created_at ?? null,
+      sourceEditedAt: row.edited_at ?? null,
+      shadowUpdatedAt: FieldValue.serverTimestamp(),
+      migrationSource: 'supabase-shadow-write',
+      schemaVersion: 1,
+    }, { merge: true });
+    await batch.commit();
+    return true;
+  } catch (error) {
+    console.error('[tg-firestore-shadow] socialConversations', error instanceof Error ? error.message : 'unknown error');
+    return false;
+  }
+}
