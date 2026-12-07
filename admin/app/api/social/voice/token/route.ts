@@ -39,7 +39,7 @@ async function hasVoiceRoomEntitlement(uid: string) {
   if (overrides.length) return overrides.includes('voice_rooms');
   if (profile.plan !== 'premium') return false;
   const plan = await getPlan('premium');
-  return Array.isArray(plan?.features) ? plan.features.includes('voice_rooms') || profile.plan === 'premium' : true;
+  return Array.isArray(plan?.features) ? plan.features.includes('voice_rooms') : true;
 }
 async function areFriends(uid: string,otherUid: string) {
   const { db } = firebaseAdminFirestore();
