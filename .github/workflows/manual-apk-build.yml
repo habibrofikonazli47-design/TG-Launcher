@@ -17,7 +17,7 @@ on:
         default: "1278"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -49,17 +49,34 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease \
             -PTG_VERSION_NAME="$VERSION_NAME" \
             -PTG_VERSION_CODE="$VERSION_CODE"
+          mkdir -p release
+          cp app/build/outputs/apk/release/app-release.apk "release/TG-Launcher-$VERSION_NAME.apk"
 
       - name: Verify release APK
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="release/TG-Launcher-${{ inputs.version_name || '1.1.8-tg001' }}.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -E "package:|application-label:|sdkVersion:"
 
-      - name: Upload APK
+      - name: Publish APK directly to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tg-launcher-${{ inputs.version_name || '1.1.8-tg001' }}
+          target_commitish: ${{ github.sha }}
+          name: TG Launcher ${{ inputs.version_name || '1.1.8-tg001' }}
+          draft: false
+          prerelease: true
+          make_latest: false
+          body: |
+            TG Launcher Release APK.
+            Download the .apk asset below directly; no ZIP extraction required.
+          files: release/*.apk
+
+      - name: Upload APK artifact (backup)
         uses: actions/upload-artifact@v4
         with:
           name: TG-Launcher-release-${{ inputs.version_name || '1.1.8-tg001' }}
-          path: app/build/outputs/apk/release/*.apk
+          path: release/*.apk
           if-no-files-found: error
