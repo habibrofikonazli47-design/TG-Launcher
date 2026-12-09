@@ -31,8 +31,6 @@ function b64url(value: string | Buffer) {
 
 function googleErrorMessage(body: any, fallback: string) {
   const message = typeof body?.error?.message === 'string' ? body.error.message : '';
-  // Google API error messages are safe diagnostics; never return request headers,
-  // OAuth assertions, access tokens, or service-account credentials.
   return message ? message.slice(0, 500) : fallback;
 }
 
@@ -97,7 +95,9 @@ export async function POST(req: NextRequest) {
     const results = [];
     for (const definition of definitions) {
       const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/collectionGroups/${definition.collectionGroup}/indexes`;
-      const listResponse = await fetch(base + '?pageSize=100', {
+      // Firestore's index-list endpoint only accepts pageSize=0; omit the
+      // parameter to use the API default and avoid HTTP 400 Invalid page size.
+      const listResponse = await fetch(base, {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
