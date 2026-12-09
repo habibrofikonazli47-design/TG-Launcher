@@ -29,6 +29,13 @@ function b64url(value: string | Buffer) {
   return Buffer.from(value).toString('base64url');
 }
 
+function googleErrorMessage(body: any, fallback: string) {
+  const message = typeof body?.error?.message === 'string' ? body.error.message : '';
+  // Google API error messages are safe diagnostics; never return request headers,
+  // OAuth assertions, access tokens, or service-account credentials.
+  return message ? message.slice(0, 500) : fallback;
+}
+
 async function getAccessToken(account: Record<string, any>) {
   const now = Math.floor(Date.now() / 1000);
   const unsigned = [
@@ -56,7 +63,7 @@ async function getAccessToken(account: Record<string, any>) {
   });
   const result = await response.json();
   if (!response.ok || !result.access_token) {
-    throw new Error('Google OAuth tidak dapat menerbitkan token untuk deploy indeks Firestore.');
+    throw new Error(`Google OAuth gagal (HTTP ${response.status}): ${googleErrorMessage(result, 'Google tidak dapat menerbitkan token untuk deploy indeks Firestore.')}`);
   }
   return String(result.access_token);
 }
@@ -95,7 +102,9 @@ export async function POST(req: NextRequest) {
         cache: 'no-store',
       });
       const listBody = await listResponse.json();
-      if (!listResponse.ok) throw new Error('Tidak dapat membaca daftar indeks Firestore.');
+      if (!listResponse.ok) {
+        throw new Error(`Gagal membaca indeks Firestore (HTTP ${listResponse.status}): ${googleErrorMessage(listBody, 'Google Cloud menolak permintaan daftar indeks.')}`);
+      }
       const existing = Array.isArray(listBody.indexes) ? listBody.indexes : [];
       if (existing.some((index: any) => sameIndex(index, definition))) {
         results.push({ collectionGroup: definition.collectionGroup, fields: definition.fields.map((field) => field.fieldPath), status: 'exists' });
@@ -114,7 +123,7 @@ export async function POST(req: NextRequest) {
           results.push({ collectionGroup: definition.collectionGroup, fields: definition.fields.map((field) => field.fieldPath), status: 'exists' });
           continue;
         }
-        throw new Error('Firestore menolak pembuatan indeks. Periksa izin datastore.indexes.create pada Service Account.');
+        throw new Error(`Firestore menolak pembuatan indeks (HTTP ${createResponse.status}): ${googleErrorMessage(created, 'Periksa izin datastore.indexes.create pada Service Account.')}`);
       }
       results.push({
         collectionGroup: definition.collectionGroup,
