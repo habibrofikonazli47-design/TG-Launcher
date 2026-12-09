@@ -209,7 +209,7 @@ class MainActivity : ComponentActivity() {
             val savedUser = AccountManager.getActiveUser() ?: return@launch
             val refreshedToken = AuthService.refreshIdToken(savedUser.refreshToken)
             val tokenUser = if (!refreshedToken.isNullOrBlank()) savedUser.copy(idToken = refreshedToken) else savedUser
-            val syncedUser = AuthService.syncEntitlements(tokenUser)
+            val syncedUser = AuthService.syncEntitlements(tokenUser, this@MainActivity)
             if (syncedUser.tier == "blocked") {
                 AccountManager.logout(this@MainActivity)
             } else {
