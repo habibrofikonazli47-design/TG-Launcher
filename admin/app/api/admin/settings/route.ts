@@ -14,7 +14,7 @@ const defaults: Record<string, any> = {
   renderer:{virglEnabled:true,gl4esEnabled:true,mesaEnabled:true,zinkEnabled:true,defaultRenderer:'auto',experimentalRenderers:false},
   recorder:{screenRecordingEnabled:true},
   ai:{assistantEnabled:true,crashAnalyzerEnabled:true,freeDailyQuota:5,premiumDailyQuota:-1,model:'default',maxTokens:2048,customApiKeyAllowed:true},
-  accounts:{offlineLoginEnabled:true,microsoftLoginEnabled:true,elybyLoginEnabled:true,registrationEnabled:true,otpEnabled:false,otpRequireEmailVerification:true,otpExpiryMinutes:5,otpCooldownSeconds:60,otpMaxAttempts:5,otpMaxPerHour:5},
+  accounts:{offlineLoginEnabled:true,microsoftLoginEnabled:true,elybyLoginEnabled:true,registrationEnabled:true},
   social:{friendsEnabled:true,voiceEnabled:true,worldInvitesEnabled:false,livekitEnabled:false,uploadsEnabled:true,maximumUploadMb:20,livekitServerUrl:'',livekitApiKey:'',livekitApiKeyConfigured:false,livekitApiSecret:'',livekitApiSecretConfigured:false},
   updates:{releaseEnabled:false,autoUpdateCheck:true,stableChannel:true,betaChannel:false,forceUpdate:false,minimumSupportedVersion:'1.0.0',releaseNotes:''},
   security:{apiKeyRequired:true,rateLimitPerMinute:60,blockRootedDevices:false,sessionHours:8,allowUnknownClients:false},
@@ -67,15 +67,6 @@ export async function PUT(req: NextRequest) {
       if (key.endsWith('Configured')) continue;
       if (category === 'social' && (key === 'livekitApiSecret' || key === 'livekitApiKey')) continue;
       if (Object.prototype.hasOwnProperty.call(value, key)) clean[key] = value[key];
-    }
-    if (category === 'accounts') {
-      const otpEnabled = clean.otpEnabled === true;
-      const requireVerification = clean.otpRequireEmailVerification === true;
-      if (otpEnabled && (!process.env.RESEND_API_KEY || !process.env.OTP_FROM_EMAIL)) {
-        return NextResponse.json({ error:'OTP belum dapat diaktifkan. Tambahkan RESEND_API_KEY dan OTP_FROM_EMAIL di Vercel terlebih dahulu.' },{ status:400 });
-      }
-      clean.otpEnabled = otpEnabled;
-      clean.otpRequireEmailVerification = otpEnabled && requireVerification;
     }
     if (category === 'general') {
       for (const key of ['premiumPurchaseUrl','premiumMonthlyPurchaseUrl','premiumYearlyPurchaseUrl','premiumLifetimePurchaseUrl','downloadUrl']) {
