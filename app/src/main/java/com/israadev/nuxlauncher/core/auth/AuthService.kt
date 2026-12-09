@@ -76,7 +76,8 @@ data class RegisterResult(
     val success: Boolean,
     val isActivated: Boolean,
     val user: AuthUser,
-    val message: String? = null
+    val message: String? = null,
+    val verificationRequired: Boolean = false
 )
 
 data class ActivateResult(
@@ -373,35 +374,7 @@ object AuthService {
     }
 
     /**
-     * 1. Kirim Kode OTP Verifikasi (Tipe: "register" atau "reset_password")
-     */
-    suspend fun sendOtp(email: String, username: String = "", type: String = "register"): Result<String> {
-        val payload = JsonObject().apply {
-            addProperty("email", email.trim().lowercase())
-            addProperty("username", username.trim())
-            addProperty("type", type)
-        }
-        val result = postApi("/api/auth/send-otp", payload.toString())
-        return result.mapCatching { json ->
-            val obj = gson.fromJson(json, JsonObject::class.java)
-            obj.get("message").asStringOrNull() ?: "Kode verifikasi 6-digit telah dikirim ke email kamu."
-        }
-    }
-
-    suspend fun verifyOtp(email: String, code: String): Result<String> {
-        val payload = JsonObject().apply {
-            addProperty("email", email.trim().lowercase())
-            addProperty("code", code.trim())
-        }
-        val result = postApi("/api/auth/verify-otp", payload.toString())
-        return result.mapCatching { json ->
-            val obj = gson.fromJson(json, JsonObject::class.java)
-            obj.get("message").asStringOrNull() ?: "Email berhasil diverifikasi."
-        }
-    }
-
-    /**
-     * 2. Registrasi Akun Android Baru (Langsung tanpa OTP)
+     * Registrasi akun baru dengan verifikasi email Firebase
      */
     suspend fun register(
         email: String,
@@ -435,7 +408,8 @@ object AuthService {
                 success = obj.get("success").asBooleanOrDefault(true),
                 isActivated = user.isActivated,
                 user = user,
-                message = obj.get("message").asStringOrNull()
+                message = obj.get("message").asStringOrNull(),
+                verificationRequired = obj.get("verificationRequired").asBooleanOrDefault(false)
             )
         }
     }
