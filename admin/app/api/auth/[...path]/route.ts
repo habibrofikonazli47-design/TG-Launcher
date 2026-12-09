@@ -116,6 +116,47 @@ function toDate(value: any): Date | null {
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
+function clientIp(req: NextRequest): string {
+  const value = req.headers.get('x-real-ip')
+    || req.headers.get('x-vercel-forwarded-for')
+    || req.headers.get('x-forwarded-for')?.split(',')[0]
+    || '';
+  return value.trim().slice(0,128);
+}
+
+async function enforceIpRateLimit(
+  db: ReturnType<typeof firebaseAdminFirestore>['db'],
+  req: NextRequest,
+  purpose: 'otp-send' | 'register',
+  maximum: number,
+): Promise<NextResponse | null> {
+  const ip = clientIp(req);
+  if (!ip) return null; // Vercel normally supplies x-real-ip; do not trust client-provided body fields.
+  const now = Date.now();
+  const id = createHash('sha256').update(purpose + ':' + ip).digest('hex');
+  const ref = db.collection('authIpRateLimits').doc(id);
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const windowStart = toDate(snapshot.get('windowStart'))?.getTime() || 0;
+    const count = windowStart && now - windowStart < 3_600_000
+      ? Number(snapshot.get('requestCount') || 0)
+      : 0;
+    if (count >= maximum) {
+      return NextResponse.json(
+        { error:'Terlalu banyak permintaan dari jaringan ini. Coba lagi dalam satu jam.' },
+        { status:429, headers:{ 'Retry-After':'3600' } },
+      );
+    }
+    tx.set(ref, {
+      windowStart: count ? new Date(windowStart) : new Date(now),
+      requestCount: count + 1,
+      lastSeenAt: new Date(now),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge:true });
+    return null;
+  });
+}
+
 export async function POST(req: NextRequest,context: { params: Promise<{ path:string[] }> }) {
   const path = (await context.params).path.join('/');
   try {
@@ -132,6 +173,8 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
       const from = process.env.OTP_FROM_EMAIL;
       if (!apiKey || !from) return NextResponse.json({ error:'Layanan email belum dikonfigurasi administrator.' },{ status:503 });
       const { db } = firebaseAdminFirestore();
+      const ipLimit = await enforceIpRateLimit(db,req,'otp-send',10);
+      if (ipLimit) return ipLimit;
       const id = emailDocId(email);
       const verificationRef = db.collection('emailOtpVerifications').doc(id);
       const rateRef = db.collection('emailOtpRateLimits').doc(id);
@@ -241,9 +284,12 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         return NextResponse.json({ error:'Pendaftaran akun sedang dinonaktifkan oleh administrator.' },{ status:403 });
       }
       const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error:'Alamat email tidak valid.' },{ status:400 });
+      const { db } = firebaseAdminFirestore();
+      const ipLimit = await enforceIpRateLimit(db,req,'register',5);
+      if (ipLimit) return ipLimit;
       const requireOtp = policies.accounts?.otpRequireEmailVerification === true;
       if (requireOtp) {
-        const { db } = firebaseAdminFirestore();
         const verification = await db.collection('emailOtpVerifications').doc(emailDocId(email)).get();
         const expiresAt = toDate(verification.get('expiresAt'));
         if (!verification.exists || !verification.get('verifiedAt') || !expiresAt || expiresAt.getTime() <= Date.now()) {
@@ -257,7 +303,6 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
       await firebasePost('accounts:update',{ idToken:auth.idToken,displayName,returnSecureToken:true });
       const profile = await ensureProfile(String(auth.localId),String(auth.email).toLowerCase(),displayName);
       if (requireOtp) {
-        const { db } = firebaseAdminFirestore();
         await db.collection('emailOtpVerifications').doc(emailDocId(email)).delete();
       }
       return NextResponse.json(userResponse(profile,{ idToken:auth.idToken,refreshToken:auth.refreshToken,message:'Registrasi berhasil.' }));
