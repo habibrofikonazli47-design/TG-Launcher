@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       const oldExpiry = dateValue(license.expiresAt ?? license.expires_at);
       if (alreadyClaimed) {
         if (oldExpiry && oldExpiry.getTime() <= now) throw new Error('CODE_EXPIRED');
-        return { expiresAt: oldExpiry, repeated: true, maxDevices: Math.max(1, Number(license.maxDevices || 1)) };
+        return { expiresAt: oldExpiry, repeated: true, maxDevices: Math.max(1, Number(license.maxDevices || 1)), tier: String(license.tier || 'premium') };
       }
 
       const currentPremiumExpiry = dateValue(profile.expiresAt ?? profile.expires_at);
