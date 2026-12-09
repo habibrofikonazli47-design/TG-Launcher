@@ -1,75 +1,76 @@
-# TG Launcher Firebase / Firestore Migration Plan
+# TG Launcher Firebase / Firestore Cutover Plan
 
-## Current production architecture (audited from main)
+Updated: 2026-12-08
 
-- **Firebase Authentication**: Android users authenticate with Firebase ID tokens. The Next.js admin backend verifies those tokens through Firebase Identity Toolkit.
-- **Neon**: remains the primary database for admin configuration, account plans, entitlements, license keys, and admin-managed settings.
-- **Supabase**: remains the active TG Social data backend. The Next.js API proxies authenticated requests to the `tg-social-api` Edge Function.
-- **Firebase Firestore**: project `tg-launcher-d0912`, default database in `asia-southeast2`. Firebase Admin SDK connectivity is verified from Vercel. The database currently has zero collections.
-- **Legacy Firebase Realtime Database**: Android `NuxSocialManager` still references `nux-production-default-rtdb.asia-southeast1.firebasedatabase.app` for selected legacy Social paths.
+Build validation: Admin Panel production build passes in an isolated build environment; Android compilation is delegated to the branch CI workflow.
 
-## Existing Social API coverage
+## Current infrastructure status
 
-The Supabase Edge Function already implements:
-- `profile`
-- `friends`
-- `search`
-- `presence`
-- `messages`
-- `voice_rooms`
-- `world_invites`
+- Firebase project: tg-launcher-d0912.
+- Firebase Authentication remains active and is still used for launcher identity.
+- Firebase Firestore is the new primary application database target. Vercel has the Firebase Admin service-account environment variable configured for production and preview; secret contents are not exposed.
+- LiveKit remains active for voice and private-world transport.
+- Legacy Neon TG Launcher endpoints have been disabled.
+- Legacy Supabase TG Social project is paused.
+- Firebase Realtime Database has not been disabled yet. The Android Social client has been changed on this branch to use Firestore-backed API routes, but RTDB must not be shut down until the remaining application references are audited and a deployed build is verified.
 
-Next.js routes proxy several of these operations. The Android client already uses the Next.js/Supabase path for friends, search, presence, chat messages, and world-invite operations.
+## Work implemented on firestore-core-cutover
 
-## Remaining legacy RTDB dependencies in Android
+The following routes have been moved from Neon/Supabase to Firebase Firestore using Firebase Admin SDK:
 
-The current `NuxSocialManager.kt` still contains direct RTDB requests for:
-- Legacy profile lookup/fallback and profile mirror writes
-- Typing indicators
-- Voice-room metadata and participant records
-- Voice-room chat messages and participant heartbeats
+- Admin app settings and public launcher config.
+- Free/Premium plan records and default plan seeding.
+- User profiles and plan/feature entitlements.
+- Premium license fingerprints, activation, device registrations, and admin license management.
+- AI daily quota using Firestore transactions.
+- Admin overview, database diagnostics, cleanup of old AI usage records, and Social moderation.
+- Social profile creation/update, friend profile reads, presence, friend requests, search, direct messages, typing indicators.
+- Voice Room discovery, password verification, participant admission/capacity, heartbeat, leave, and room chat.
+- Private-world invitations, membership transitions, and LiveKit transport-token authorization.
+- Social health diagnostics.
 
-These must not be redirected to Firestore by changing only the hostname. Their data shapes, access checks, ordering, heartbeat behavior, and client polling semantics need an explicit replacement.
+Android NuxSocialManager now uses the TG API for profiles, presence, friendships, direct chat, typing, and Voice Room state; direct RTDB paths were removed from the Social manager. Voice-room passwords are hashed server-side and are not returned by listing APIs.
 
-## Proposed Firestore collection layout (target design; not deployed)
+Default Free/Premium plans are seeded into Firestore on first plan lookup. Firestore client rules remain deny-by-default.
 
-- `socialProfiles/{uid}`
-- `socialPresence/{uid}`
-- `socialFriendships/{friendshipId}`
-- `socialConversations/{conversationId}/messages/{messageId}`
-- `socialConversations/{conversationId}/typing/{uid}`
-- `socialVoiceRooms/{roomId}`
-- `socialVoiceRooms/{roomId}/participants/{uid}`
-- `socialVoiceRooms/{roomId}/messages/{messageId}`
+## Required before production cutover
 
-All writes should initially go through authenticated server-side API routes using Firebase Admin SDK. Firestore client rules should remain deny-by-default until each access pattern has been reviewed. Never expose service-account credentials in the Android APK.
+1. Allow the latest Vercel preview deployment for firestore-core-cutover to finish. Build logs must be inspected; a queued deployment is not a successful build.
+2. Deploy firestore.indexes.json to Firebase project tg-launcher-d0912.
+3. Verify Firebase Admin can read/write Firestore from the preview deployment.
+4. Test Admin login, settings read/write, plan edit, user entitlements, license creation/activation/device release, and AI quota.
+5. Test Android registration/login/session refresh, profile update, friends/search/presence, direct chat/typing, Voice Room create/join/password rejection/capacity/heartbeat/leave/chat, and private-world invite create/accept/close/transport.
+6. Add and test any missing Social reports / moderation path if that feature is enabled in the UI.
+7. Confirm all runtime routes and Android sources no longer reference Neon, Supabase, or RTDB. Only then remove legacy environment variables and delete obsolete adapters.
+8. Merge the tested branch into main, deploy production, and run smoke tests against the production domain before disabling any remaining Firebase RTDB resources.
 
-## Safe migration sequence
+## Data migration caveat
 
-1. Keep current Neon and Supabase production paths running.
-2. Add and test Firestore server-side repository helpers and authenticated endpoints in parallel; do not switch Android traffic yet.
-3. Add schema validation, ownership checks, friend visibility checks, bounded queries, and rate limits.
-4. Migrate one data domain at a time, starting with the legacy typing indicator or profile mirror; verify reads and writes before switching its Android caller.
-5. Migrate voice-room participants/messages only after the replacement preserves room entitlement, visibility, participant limits, heartbeat cleanup, and LiveKit token authorization.
-6. Backfill legacy data only where required and after validating export/import counts. Do not delete the source database during verification.
-7. Run Android integration tests for login, friends, chat, presence, voice rooms, and background behavior.
-8. Retire old RTDB paths only after production telemetry confirms no remaining clients depend on them.
+Neon and Supabase were shut down before a complete data export/cutover. No claim is made that historical Neon/Supabase rows have been imported. Firebase Authentication identities are separate and remain active, but old plan assignments, license records, app settings, Social relationships/messages, and audit history may be absent from Firestore. The new API creates missing user profiles as Free by default and seeds standard Free/Premium plan definitions. Reissue or restore missing Premium entitlements and licenses through the Admin Panel after verifying users.
 
-## Domain configuration findings
+Do not copy license keys in plaintext into Firestore. The new license flow stores SHA-256 fingerprints and returns a newly generated raw key only once when it is created.
 
-- The canonical admin/API domain is `https://tg-launcher-admin-sigma.vercel.app`.
-- Android authentication and entitlement APIs already use this canonical domain.
-- The update endpoint already uses this canonical domain.
-- `NuxConfig.SERVER_BASE_URL` defaults to this domain in Gradle, but its derived `/upload/image` and `/android-key` paths do not currently correspond to routes found in the admin API tree. Do not treat those paths as valid merely because the host is correct.
-- The LiveKit token route exists at `/api/social/voice/token`; the Android voice manager calls this route.
-- Keep the canonical domain centralized and verify every path before changing production build configuration.
+## Firestore collections
 
-## Current verification
+- users/{uid}
+- plans/{free|premium}
+- appSettings/{category}
+- licenseKeys/{licenseId} (stores key fingerprint only)
+- licenseDevices/{hashedLicenseDeviceId}
+- licenses/{licenseId}
+- aiUsage/{uid_YYYY-MM-DD}
+- adminAuditLogs/{eventId}
+- socialProfiles/{uid}
+- socialUsernames/{usernameLower}
+- socialPresence/{uid}
+- socialFriendships/{friendshipId}
+- socialConversations/{conversationId}/members/{uid}
+- socialConversations/{conversationId}/messages/{messageId}
+- socialConversations/{conversationId}/typing/{uid}
+- socialVoiceRooms/{roomId}/participants/{uid}
+- socialVoiceRooms/{roomId}/messages/{messageId}
+- worldInvites/{sessionId}/members/{uid}
+- emailOtpVerifications/{emailHash}
+- emailOtpRateLimits/{emailHash}
 
-The protected Firebase Admin diagnostic endpoint successfully returned:
-- `connected: true`
-- `projectId: tg-launcher-d0912`
-- `databaseId: (default)`
-- `collectionCount: 0`
-
-This confirms server connectivity only. It does not mean Social data has been migrated to Firestore.
+All service-account credentials must remain server-only. Do not enable broad client access to these collections.

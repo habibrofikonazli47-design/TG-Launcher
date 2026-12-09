@@ -1,75 +1,133 @@
-import { NextRequest,NextResponse } from 'next/server';
-import { database,ensureSchema } from '@/lib/db';
-export const runtime='nodejs';
-const FIREBASE_WEB_API_KEY='AIzaSyDIqvaTHjuwNboBXcVDoY1jYJntS0ECsJ0';
-async function identity(token:string){
- const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_WEB_API_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token}),cache:'no-store'});
- if(!r.ok)return null;const j=await r.json(),u=j?.users?.[0];return u?.localId&&u?.email?{id:String(u.localId),email:String(u.email).toLowerCase()}:null;
-}
-export async function POST(req:NextRequest){
- const auth=req.headers.get('authorization')||'',token=auth.startsWith('Bearer ')?auth.slice(7).trim():'';
- if(!token)return NextResponse.json({error:'Bearer token diperlukan.'},{status:401});
- try{
-  const user=await identity(token);if(!user)return NextResponse.json({error:'Sesi akun tidak valid.'},{status:401});
-  const body=await req.json(),key=String(body.licenseKey||'').replace(/[^a-f0-9]/gi,'').toUpperCase();
-  if(!key)return NextResponse.json({error:'Masukkan kode aktivasi.'},{status:400});
-  if(!/^[A-F0-9]{16}$/.test(key))return NextResponse.json({error:'Format kode tidak valid. Gunakan 16 karakter (XXXX-XXXX-XXXX-XXXX).'}, {status:400});
-  const deviceId=String(body.deviceId||'').trim(),deviceName=String(body.deviceName||'Android device').trim().slice(0,120);
-  if(!/^[a-f0-9]{64}$/i.test(deviceId))return NextResponse.json({error:'Identitas perangkat tidak valid.'},{status:400});
-  await ensureSchema();const sql=database();
-  const profile=await sql`SELECT id,email,status FROM profiles WHERE id=${user.id} OR lower(email)=${user.email} ORDER BY CASE WHEN id=${user.id} THEN 0 ELSE 1 END LIMIT 1`;
-  if(!profile.length)return NextResponse.json({error:'Profil member tidak ditemukan.'},{status:404});
-  if(profile[0].status==='blocked')return NextResponse.json({error:'Akun diblokir.'},{status:403});
-  if(String(profile[0].id)!==user.id){
-   const previousUid=String(profile[0].id);
-   await sql`UPDATE license_keys SET user_id=${user.id} WHERE user_id=${previousUid}`;
-   await sql`UPDATE licenses SET user_id=${user.id} WHERE user_id=${previousUid}`;
-   await sql`UPDATE license_devices SET user_id=${user.id} WHERE user_id=${previousUid}`;
-   await sql`UPDATE profiles SET id=${user.id},email=${user.email},updated_at=now() WHERE id=${previousUid}`;
-  }
-  const keys=await sql`SELECT * FROM license_keys WHERE regexp_replace(upper(license_key), '[^A-F0-9]', '', 'g')=${key} LIMIT 1`;
-  if(!keys.length)return NextResponse.json({error:'Kode aktivasi tidak ditemukan.'},{status:404});
-  const license=keys[0];
-  if(license.status==='revoked')return NextResponse.json({error:'Kode aktivasi telah dinonaktifkan.'},{status:403});
-  const alreadyActivatedByUser=license.status==='active'&&license.user_id===user.id;
-  if(license.status==='unused'&&license.user_id&&license.user_id!==user.id)return NextResponse.json({error:'Kode ini pernah terikat ke akun lain dan tidak dapat dipindahkan.'},{status:409});
-  if(license.status!=='unused'&&!alreadyActivatedByUser)return NextResponse.json({error:'Kode sudah digunakan oleh akun lain.'},{status:409});
-  if(license.status==='unused'&&Number(license.used_count||0)>=Number(license.max_uses||1))return NextResponse.json({error:'Batas penggunaan kode aktivasi telah tercapai.'},{status:409});
-  if(!alreadyActivatedByUser&&license.expires_at&&new Date(license.expires_at).getTime()<=Date.now())return NextResponse.json({error:'Kode aktivasi sudah kedaluwarsa.'},{status:403});
-  if(alreadyActivatedByUser&&license.expires_at&&new Date(license.expires_at).getTime()<=Date.now())return NextResponse.json({error:'Masa aktif kode ini sudah berakhir. Hubungi admin untuk perpanjangan.'},{status:403});
+import { createHash } from 'node:crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 
-  // Claim key and reserve device in one conditional UPDATE. This prevents two
-  // simultaneous requests from different accounts consuming the same unused key,
-  // and enforces the device limit after PostgreSQL serializes updates to this row.
-  const maxDevices=Math.max(1,Number(license.max_devices)||1);
-  const expiresAt=alreadyActivatedByUser
-   ? (license.expires_at?new Date(license.expires_at).toISOString():null)
-   : (license.duration_days===null?null:new Date(Date.now()+Number(license.duration_days)*86400000).toISOString());
-  const claimed=await sql`UPDATE license_keys SET
-    status='active',
-    user_id=${user.id},
-    activated_at=COALESCE(activated_at,now()),
-    expires_at=${expiresAt},
-    used_count=CASE WHEN status='unused' THEN used_count+1 ELSE used_count END
-    WHERE id=${String(license.id)}
-      AND (status='unused' OR (status='active' AND user_id=${user.id}))
-      AND (expires_at IS NULL OR expires_at>now() OR (status='active' AND user_id=${user.id}))
-      AND (
-        EXISTS(SELECT 1 FROM license_devices d WHERE d.license_id=license_keys.id AND d.user_id=${user.id} AND d.device_id=${deviceId})
-        OR (SELECT count(*) FROM license_devices d WHERE d.license_id=license_keys.id) < ${maxDevices}
-      )
-    RETURNING id`;
-  if(!claimed.length){
-   const latest=await sql`SELECT status,user_id,expires_at FROM license_keys WHERE id=${String(license.id)} LIMIT 1`;
-   if(latest[0]?.user_id&&latest[0].user_id!==user.id)return NextResponse.json({error:'Kode sudah digunakan oleh akun lain.'},{status:409});
-   const deviceCount=await sql`SELECT count(*)::int AS total FROM license_devices WHERE license_id=${String(license.id)}`;
-   if(Number(deviceCount[0]?.total||0)>=maxDevices)return NextResponse.json({error:`Batas perangkat lisensi tercapai (maksimal ${maxDevices} perangkat). Hubungi admin untuk mengatur ulang perangkat.`},{status:403});
-   return NextResponse.json({error:'Kode aktivasi tidak dapat digunakan atau sudah kedaluwarsa.'},{status:409});
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function asDate(value: any): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value?.toDate === 'function') return value.toDate();
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+}
+
+export async function POST(req: NextRequest) {
+  const authorization = req.headers.get('authorization') || '';
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  if (!token) return NextResponse.json({ error:'Bearer token diperlukan.' },{ status:401 });
+  try {
+    const { app, db } = firebaseAdminFirestore();
+    const decoded = await getAuth(app).verifyIdToken(token);
+    const uid = String(decoded.uid || '');
+    const email = String(decoded.email || '').toLowerCase();
+    if (!uid || !email) return NextResponse.json({ error:'Sesi akun tidak valid.' },{ status:401 });
+
+    const body = await req.json();
+    const key = String(body.licenseKey || '').replace(/[^a-f0-9]/gi,'').toUpperCase();
+    if (!/^[A-F0-9]{16}$/.test(key)) return NextResponse.json({ error:'Format kode tidak valid. Gunakan 16 karakter (XXXX-XXXX-XXXX-XXXX).' },{ status:400 });
+    const deviceId = String(body.deviceId || '').trim().toLowerCase();
+    const deviceName = String(body.deviceName || 'Android device').trim().slice(0,120);
+    if (!/^[a-f0-9]{64}$/.test(deviceId)) return NextResponse.json({ error:'Identitas perangkat tidak valid.' },{ status:400 });
+
+    const fingerprint = createHash('sha256').update(key).digest('hex');
+    const matches = await db.collection('licenseKeys').where('keyFingerprint','==',fingerprint).limit(2).get();
+    if (matches.empty) return NextResponse.json({ error:'Kode aktivasi tidak ditemukan.' },{ status:404 });
+    if (matches.size > 1) return NextResponse.json({ error:'Data kode aktivasi tidak valid. Hubungi admin.' },{ status:409 });
+
+    const licenseRef = matches.docs[0].ref;
+    const licenseId = licenseRef.id;
+    const deviceDocId = createHash('sha256').update(licenseId + ':' + deviceId).digest('hex');
+    const deviceRef = db.collection('licenseDevices').doc(deviceDocId);
+    const profileRef = db.collection('users').doc(uid);
+    const now = Date.now();
+    let finalExpiry: Date | null = null;
+    let tier = 'premium';
+
+    const result = await db.runTransaction(async (tx) => {
+      const [licenseSnap,profileSnap,deviceSnap] = await Promise.all([
+        tx.get(licenseRef),tx.get(profileRef),tx.get(deviceRef),
+      ]);
+      if (!licenseSnap.exists) throw new Error('LICENSE_NOT_FOUND');
+      const license = licenseSnap.data() || {};
+      const profile = profileSnap.data() || {};
+      if (profile.status === 'blocked') throw new Error('ACCOUNT_BLOCKED');
+      if (license.status === 'revoked') throw new Error('LICENSE_REVOKED');
+      const currentUserId = String(license.userId || license.user_id || '');
+      const alreadyActivatedByUser = license.status === 'active' && currentUserId === uid;
+      if (license.status === 'unused' && currentUserId && currentUserId !== uid) throw new Error('LICENSE_OTHER_USER');
+      if (license.status !== 'unused' && !alreadyActivatedByUser) throw new Error('LICENSE_ALREADY_USED');
+      if (!alreadyActivatedByUser && Number(license.usedCount ?? license.used_count ?? 0) >= Math.max(1,Number(license.maxUses ?? license.max_uses ?? 1))) throw new Error('LICENSE_MAX_USES');
+
+      const existingExpiry = asDate(license.expiresAt ?? license.expires_at);
+      if (alreadyActivatedByUser && existingExpiry && existingExpiry.getTime() <= now) throw new Error('LICENSE_EXPIRED');
+      if (!alreadyActivatedByUser && existingExpiry && existingExpiry.getTime() <= now) throw new Error('LICENSE_EXPIRED');
+
+      const maxDevices = Math.max(1,Math.min(20,Number(license.maxDevices ?? license.max_devices ?? 1)));
+      if (!deviceSnap.exists) {
+        const devicesQuery = db.collection('licenseDevices').where('licenseId','==',licenseId);
+        const devices = await tx.get(devicesQuery);
+        if (devices.size >= maxDevices) throw new Error('DEVICE_LIMIT');
+      }
+      const durationDays = license.durationDays ?? license.duration_days;
+      finalExpiry = alreadyActivatedByUser
+        ? existingExpiry
+        : durationDays === null || durationDays === undefined
+          ? null
+          : new Date(now + Math.max(1,Number(durationDays)) * 86_400_000);
+      tier = String(license.tier || (finalExpiry ? 'premium' : 'lifetime'));
+
+      tx.set(licenseRef,{
+        status:'active',userId:uid,activatedAt:license.activatedAt || FieldValue.serverTimestamp(),
+        expiresAt:finalExpiry,usedCount:alreadyActivatedByUser ? Number(license.usedCount ?? license.used_count ?? 0) : Number(license.usedCount ?? license.used_count ?? 0)+1,
+        updatedAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      },{ merge:true });
+      tx.set(deviceRef,{
+        licenseId,deviceId,userId:uid,deviceName,
+        firstSeenAt:deviceSnap.exists ? deviceSnap.get('firstSeenAt') : FieldValue.serverTimestamp(),
+        lastSeenAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      },{ merge:true });
+      tx.set(profileRef,{
+        uid,email,displayName:String(profile.displayName || decoded.name || email.split('@')[0]),
+        role:profile.role || 'user',status:'active',plan:'premium',
+        expiresAt:finalExpiry,licenseId,featureOverrides:profile.featureOverrides ?? null,
+        limitOverrides:profile.limitOverrides || {},updatedAt:FieldValue.serverTimestamp(),
+        createdAt:profile.createdAt || FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      },{ merge:true });
+      tx.set(db.collection('licenses').doc(licenseId),{
+        id:licenseId,userId:uid,email,plan:'premium',status:'active',expiresAt:finalExpiry,
+        updatedAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      },{ merge:true });
+      tx.set(db.collection('adminAuditLogs').doc(),{
+        actor:uid,action:'license.activate',detail:{ licenseId,deviceId,expiresAt:finalExpiry ? finalExpiry.toISOString() : null },
+        eventAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+      });
+      return { success:true };
+    });
+
+    const responseExpiry = finalExpiry as Date | null;
+    return NextResponse.json({
+      ...result,isActivated:true,tier,
+      expiresAt:responseExpiry ? responseExpiry.toISOString() : 'lifetime',
+      message:'Premium berhasil diaktifkan.',
+    },{ headers:{ 'Cache-Control':'no-store' } });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    const known: Record<string,{ message:string,status:number }> = {
+      ACCOUNT_BLOCKED:{ message:'Akun diblokir.',status:403 },
+      LICENSE_NOT_FOUND:{ message:'Kode aktivasi tidak ditemukan.',status:404 },
+      LICENSE_REVOKED:{ message:'Kode aktivasi telah dinonaktifkan.',status:403 },
+      LICENSE_OTHER_USER:{ message:'Kode ini pernah terikat ke akun lain dan tidak dapat dipindahkan.',status:409 },
+      LICENSE_ALREADY_USED:{ message:'Kode sudah digunakan oleh akun lain.',status:409 },
+      LICENSE_MAX_USES:{ message:'Batas penggunaan kode aktivasi telah tercapai.',status:409 },
+      LICENSE_EXPIRED:{ message:'Masa aktif kode ini sudah berakhir. Hubungi admin untuk perpanjangan.',status:403 },
+      DEVICE_LIMIT:{ message:'Batas perangkat lisensi tercapai. Hubungi admin untuk mengatur ulang perangkat.',status:403 },
+    };
+    if (known[code]) return NextResponse.json({ error:known[code].message },{ status:known[code].status });
+    console.error('[activate/firestore]',error);
+    return NextResponse.json({ error:'Gagal mengaktifkan kode. Coba lagi.' },{ status:503 });
   }
-  await sql`INSERT INTO license_devices(license_id,user_id,device_id,device_name) VALUES(${String(license.id)},${user.id},${deviceId},${deviceName}) ON CONFLICT(license_id,device_id) DO UPDATE SET device_name=EXCLUDED.device_name,last_seen_at=now()`;
-  await sql`UPDATE profiles SET id=${user.id},email=${user.email},license_id=${String(license.id)},plan='premium',status='active',expires_at=${expiresAt},updated_at=now() WHERE id=${profile[0].id}`;
-  await sql`INSERT INTO licenses(id,user_id,email,plan,status,expires_at) VALUES(${String(license.id)},${user.id},${user.email},'premium','active',${expiresAt}) ON CONFLICT(id) DO UPDATE SET user_id=EXCLUDED.user_id,email=EXCLUDED.email,status='active',expires_at=EXCLUDED.expires_at`;
-  await sql`INSERT INTO admin_audit_logs(actor,action,detail) VALUES(${user.id},'license.activate',${JSON.stringify({licenseId:license.id,expiresAt})}::jsonb)`;
-  return NextResponse.json({success:true,isActivated:true,tier:license.tier||'premium',expiresAt:expiresAt||'lifetime',message:'Premium berhasil diaktifkan.'});
- }catch(e){console.error('[activate]',e);return NextResponse.json({error:'Gagal mengaktifkan kode. Coba lagi.'},{status:503});}
 }
