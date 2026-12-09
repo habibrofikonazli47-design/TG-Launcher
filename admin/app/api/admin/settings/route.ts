@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const defaults: Record<string, any> = {
-  general:{maintenanceMode:false,maintenanceMessage:'TG Launcher sedang dalam pemeliharaan.',minimumAppVersion:'1.0.0',forceUpdate:false,allowRegistration:true,defaultPlan:'free',supportUrl:'',websiteUrl:'',premiumPurchaseUrl:'',premiumMonthlyPurchaseUrl:'',premiumYearlyPurchaseUrl:'',premiumLifetimePurchaseUrl:''},
+  general:{maintenanceMode:false,maintenanceMessage:'TG Launcher sedang dalam pemeliharaan.',minimumAppVersion:'1.0.0',forceUpdate:false,allowRegistration:true,defaultPlan:'free',supportUrl:'',websiteUrl:'',premiumPurchaseUrl:'',premiumMonthlyPurchaseUrl:'',premiumYearlyPurchaseUrl:'',premiumLifetimePurchaseUrl:'',downloadUrl:''},
   game:{minecraftReleaseEnabled:true,minecraftSnapshotEnabled:true,showOldVersions:true,defaultMemoryMb:2048,maxMemoryMb:8192,downloadMirror:'official',allowCustomInstances:true},
   runtimes:{java8Enabled:true,java17Enabled:true,java21Enabled:true,java25Enabled:true,autoSelectJava:true,preferredRuntime:'auto',runtimeMirror:'official'},
   mods:{modrinthEnabled:true,curseforgeEnabled:true,fabricEnabled:true,forgeEnabled:true,quiltEnabled:true,neoForgeEnabled:true,allowManualImport:true},
@@ -78,11 +78,11 @@ export async function PUT(req: NextRequest) {
       clean.otpRequireEmailVerification = otpEnabled && requireVerification;
     }
     if (category === 'general') {
-      for (const key of ['premiumPurchaseUrl','premiumMonthlyPurchaseUrl','premiumYearlyPurchaseUrl','premiumLifetimePurchaseUrl']) {
+      for (const key of ['premiumPurchaseUrl','premiumMonthlyPurchaseUrl','premiumYearlyPurchaseUrl','premiumLifetimePurchaseUrl','downloadUrl']) {
         const url = String(clean[key] ?? '').trim();
         if (url) {
           try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw new Error(); }
-          catch { return NextResponse.json({ error:'Link pembelian harus berupa URL HTTPS yang valid ('+key+').' }, { status:400 }); }
+          catch { return NextResponse.json({ error:'Link harus berupa URL HTTPS yang valid ('+key+').' }, { status:400 }); }
         }
       }
     }
