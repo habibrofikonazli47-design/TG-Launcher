@@ -1,50 +1,65 @@
-import {NextRequest,NextResponse} from 'next/server';
-import {database,ensureSchema} from '@/lib/db';
-import {getCookieName,verifySession} from '@/lib/server';
-export const runtime='nodejs';
-export const dynamic='force-dynamic';
+import { NextRequest, NextResponse } from 'next/server';
+import { firebaseAdminFirestore } from '@/lib/firebase-admin';
+import { appendAdminAuditLog } from '@/lib/firestore-repository';
+import { getCookieName, verifySession } from '@/lib/server';
 
-function authorized(req:NextRequest){return verifySession(req.cookies.get(getCookieName())?.value);}
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export async function GET(req:NextRequest){
- if(!authorized(req))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{
-  await ensureSchema();
-  const sql=database();
-  const [sizeRows,statRows,connectionRows,tableRows,cleanupRows,versionRows]=await Promise.all([
-   sql`SELECT pg_size_pretty(pg_database_size(current_database())) AS database_size`,
-   sql`SELECT COALESCE(round(100.0*blks_hit/NULLIF(blks_hit+blks_read,0),2),0) AS cache_hit_ratio FROM pg_stat_database WHERE datname=current_database()`,
-   sql`SELECT count(*)::int AS connections FROM pg_stat_activity WHERE datname=current_database()`,
-   sql`SELECT relname AS table_name, n_live_tup::bigint AS estimated_rows, pg_size_pretty(pg_total_relation_size(relid)) AS total_size FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC`,
-   sql`SELECT count(*)::int AS candidate_count FROM launcher_ai_usage WHERE created_at < now() - interval '90 days'`,
-   sql`SELECT current_setting('server_version') AS server_version`
-  ]);
-  const estimatedRows=(tableRows||[]).reduce((sum:number,row:any)=>sum+Number(row.estimated_rows||0),0);
-  return NextResponse.json({
-   configured:true,provider:'Neon PostgreSQL',connected:true,
-   databaseSize:sizeRows[0]?.database_size||null,
-   cacheHitRatio:Number(statRows[0]?.cache_hit_ratio??0),
-   connections:Number(connectionRows[0]?.connections??0),
-   estimatedRows,
-   serverVersion:versionRows[0]?.server_version||null,
-   cleanupCandidateCount:Number(cleanupRows[0]?.candidate_count??0),
-   tables:(tableRows||[]).map((row:any)=>({tableName:row.table_name,estimatedRows:Number(row.estimated_rows||0),size:row.total_size}))
-  },{headers:{'Cache-Control':'no-store'}});
- }catch(e:any){
-  return NextResponse.json({configured:!!process.env.DATABASE_URL,provider:'Neon PostgreSQL',connected:false,error:e.message},{status:503,headers:{'Cache-Control':'no-store'}});
- }
+function authorized(req: NextRequest) {
+  return verifySession(req.cookies.get(getCookieName())?.value);
+}
+function jakartaDate(daysAgo: number) {
+  const date = new Date(Date.now() - daysAgo * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA',{ timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit' }).format(date);
 }
 
-export async function POST(req:NextRequest){
- if(!authorized(req))return NextResponse.json({error:'Unauthorized'},{status:401});
- try{
-  const body=await req.json();
-  if(body.action!=='cleanup_ai_usage'||body.confirmText!=='BERSIHKAN LOG AI')return NextResponse.json({error:'Aksi atau konfirmasi pembersihan tidak valid.'},{status:400});
-  await ensureSchema();
-  const sql=database();
-  const result=await sql`WITH removed AS (DELETE FROM launcher_ai_usage WHERE created_at < now() - interval '90 days' RETURNING id) SELECT count(*)::int AS deleted_count FROM removed`;
-  const deletedCount=Number(result[0]?.deleted_count??0);
-  await sql`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','database.cleanup_ai_usage',${JSON.stringify({deletedCount,retentionDays:90})}::jsonb)`;
-  return NextResponse.json({success:true,deletedCount,message:`Pembersihan selesai. ${deletedCount} log AI lama dihapus. Data akun, lisensi, dan pengaturan tetap aman.`});
- }catch(e:any){return NextResponse.json({error:e.message||'Pembersihan database gagal.'},{status:503});}
+export async function GET(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const { db } = firebaseAdminFirestore();
+    const collections = await db.listCollections();
+    const rows = await Promise.all(collections.map(async (collection) => {
+      const count = await collection.count().get();
+      return { tableName:collection.id,estimatedRows:Number(count.data().count || 0),size:'—' };
+    }));
+    const cleanupSnapshot = await db.collection('aiUsage').where('date','<',jakartaDate(90)).get();
+    const estimatedRows = rows.reduce((sum,row) => sum + row.estimatedRows,0);
+    return NextResponse.json({
+      configured:true,provider:'Firebase Firestore',connected:true,
+      databaseSize:'Managed by Firebase',cacheHitRatio:null,connections:null,
+      estimatedRows,serverVersion:'Firestore managed service',
+      cleanupCandidateCount:cleanupSnapshot.size,tables:rows,
+    },{ headers:{ 'Cache-Control':'no-store' } });
+  } catch (error) {
+    console.error('[admin/database/firestore-get]',error);
+    return NextResponse.json({ configured:true,provider:'Firebase Firestore',connected:false,error:'Koneksi Firestore tidak tersedia.' },{ status:503,headers:{ 'Cache-Control':'no-store' } });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
+  try {
+    const body = await req.json();
+    if (body.action !== 'cleanup_ai_usage' || body.confirmText !== 'BERSIHKAN LOG AI') {
+      return NextResponse.json({ error:'Aksi atau konfirmasi pembersihan tidak valid.' },{ status:400 });
+    }
+    const { db } = firebaseAdminFirestore();
+    const old = await db.collection('aiUsage').where('date','<',jakartaDate(90)).limit(4000).get();
+    let deletedCount = 0;
+    for (let offset = 0; offset < old.docs.length; offset += 400) {
+      const batch = db.batch();
+      for (const doc of old.docs.slice(offset,offset+400)) batch.delete(doc.ref);
+      await batch.commit();
+      deletedCount += Math.min(400,old.docs.length-offset);
+    }
+    await appendAdminAuditLog('admin','database.cleanup_ai_usage',{ deletedCount,retentionDays:90 });
+    return NextResponse.json({
+      success:true,deletedCount,
+      message:`Pembersihan selesai. ${deletedCount} log AI lama dihapus. Data akun, lisensi, dan pengaturan tetap aman.`,
+    });
+  } catch (error) {
+    console.error('[admin/database/firestore-cleanup]',error);
+    return NextResponse.json({ error:'Pembersihan log AI Firestore gagal.' },{ status:503 });
+  }
 }
