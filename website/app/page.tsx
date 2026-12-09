@@ -1,14 +1,21 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 
-const downloadUrl = process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL || 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/latest';
+const defaultDownloadUrl = 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/latest';
 
 export default function Home() {
+  const [downloadUrl, setDownloadUrl] = useState(defaultDownloadUrl);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string; detail?: string } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/site-config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
+      if (typeof data?.downloadUrl === 'string' && data.downloadUrl.startsWith('https://')) setDownloadUrl(data.downloadUrl);
+    }).catch(() => {});
+  }, []);
 
   async function redeem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
