@@ -41,16 +41,25 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Build debug APK
+      - name: Build release APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug \
-            -PTG_VERSION_NAME="${{ inputs.version_name }}" \
-            -PTG_VERSION_CODE="${{ inputs.version_code }}"
+          VERSION_NAME="${{ inputs.version_name || '1.1.8-tg001' }}"
+          VERSION_CODE="${{ inputs.version_code || '1278' }}"
+          ./gradlew --no-daemon :app:assembleRelease \
+            -PTG_VERSION_NAME="$VERSION_NAME" \
+            -PTG_VERSION_CODE="$VERSION_CODE"
+
+      - name: Verify release APK
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -E "package:|application-label:|sdkVersion:"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TG-Launcher-debug-${{ inputs.version_name }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: TG-Launcher-release-${{ inputs.version_name || '1.1.8-tg001' }}
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
