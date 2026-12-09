@@ -45,7 +45,8 @@ export async function GET() {
       microsoftLoginEnabled: config.accounts.microsoftLoginEnabled !== false,
       elybyLoginEnabled: config.accounts.elybyLoginEnabled !== false,
       registrationEnabled: config.accounts.registrationEnabled !== false,
-      otpEnabled: false,
+      // Only expose the admin-controlled flag; registration enforcement stays server-side.
+      otpEnabled: config.accounts.otpEnabled === true,
     };
     const social = config.social || {};
     config.social = {
