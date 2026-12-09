@@ -268,18 +268,24 @@ object AuthService {
      * Token Firebase diverifikasi ulang oleh server; jika layanan entitlement gagal,
      * sesi login lama tetap dipertahankan dan error tidak memblokir launcher.
      */
-    suspend fun syncEntitlements(user: AuthUser): AuthUser = withContext(Dispatchers.IO) {
+    suspend fun syncEntitlements(user: AuthUser, context: Context): AuthUser = withContext(Dispatchers.IO) {
         if (user.idToken.isBlank()) return@withContext user
         var currentUser = user
         try {
             for (attempt in 0..1) {
-                val request = Request.Builder()
+                val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+                val deviceId = if (androidId.isNotBlank()) MessageDigest.getInstance("SHA-256")
+                    .digest("${BuildConfig.APPLICATION_ID}:$androidId".toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) } else ""
+                val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(120)
+                val requestBuilder = Request.Builder()
                     .url("$ENTITLEMENTS_BASE_URL/api/app/entitlements")
                     .header("Authorization", "Bearer ${currentUser.idToken}")
                     .header("X-TG-App-Version", BuildConfig.VERSION_NAME)
                     .header("Cache-Control", "no-cache")
-                    .get()
-                    .build()
+                if (deviceId.isNotBlank()) requestBuilder.header("X-TG-Device-ID", deviceId)
+                if (deviceName.isNotBlank()) requestBuilder.header("X-TG-Device-Name", deviceName)
+                val request = requestBuilder.get().build()
                 val (statusCode, body) = client.newCall(request).execute().use { response ->
                     response.code to response.body?.string().orEmpty()
                 }
@@ -293,7 +299,11 @@ object AuthService {
                     return@withContext user
                 }
                 if (statusCode !in 200..299) {
-                    if (statusCode == 403) {
+                    if (statusCode == 403 || statusCode == 428) {
+                        val errorCode = try { gson.fromJson(body, JsonObject::class.java)?.get("code")?.asStringOrNull().orEmpty() } catch (_: Exception) { "" }
+                        if (errorCode == "DEVICE_LIMIT" || errorCode == "DEVICE_ID_REQUIRED" || errorCode == "DEVICE_ID_INVALID") {
+                            return@withContext currentUser.copy(isActivated = false, tier = "device_limit", features = listOf("base_launcher"), limits = emptyMap())
+                        }
                         return@withContext currentUser.copy(isActivated = false, tier = "blocked", features = emptyList(), limits = emptyMap())
                     }
                     // Network/server/auth failures must not silently turn a cached Premium account into Free.
