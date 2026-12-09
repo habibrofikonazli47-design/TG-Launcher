@@ -17,6 +17,6 @@ Optional:
 1. Visitor enters an email registered with TG Launcher and a one-time Premium code.
 2. The public site forwards the request to the Admin API.
 3. The Admin API verifies the account through Firebase Authentication, validates the SHA-256 code fingerprint, rate-limits attempts, and atomically activates the existing Firestore license and user profile.
-4. The Android app subsequently registers devices through the existing authenticated license activation flow, which enforces the configured `maxDevices` limit.
+4. On the next Android login or entitlement refresh, the app registers its device with the authenticated Admin API. The entitlement endpoint enforces the configured `maxDevices` limit and blocks additional devices until an admin releases one.
 
 Admin code management remains in **Admin Panel > Kode Premium**. Set duration and maximum devices when generating a code. Codes are single-account claims; the selected device allowance applies to that account.
