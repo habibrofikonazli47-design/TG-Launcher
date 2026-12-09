@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { getAppSettings, getPlan, getUserProfile, setUserProfile } from '@/lib/firestore-repository';
@@ -85,6 +87,39 @@ export async function GET(req: NextRequest) {
 
     if (profile.status === 'blocked') {
       return NextResponse.json({ error:'Akun ini diblokir oleh administrator', status:'blocked' }, { status:403, headers:{ 'Cache-Control':'no-store' } });
+    }
+    if (profile.plan === 'premium' && profile.licenseId) {
+      const licenseId = String(profile.licenseId);
+      const deviceId = String(req.headers.get('x-tg-device-id') || '').trim().toLowerCase();
+      const deviceName = String(req.headers.get('x-tg-device-name') || 'Android device').trim().slice(0,120);
+      const { db } = firebaseAdminFirestore();
+      const licenseRef = db.collection('licenseKeys').doc(licenseId);
+      if (!deviceId && profile.licenseSource === 'website-redeem') {
+        return NextResponse.json({ error:'Perbarui TG Launcher untuk mendaftarkan perangkat sebelum menggunakan Premium.', code:'DEVICE_ID_REQUIRED' }, { status:428, headers:{ 'Cache-Control':'no-store' } });
+      }
+      if (deviceId) {
+        if (!/^[a-f0-9]{64}$/.test(deviceId)) return NextResponse.json({ error:'Identitas perangkat tidak valid.', code:'DEVICE_ID_INVALID' }, { status:400 });
+        const deviceRef = db.collection('licenseDevices').doc(createHash('sha256').update(licenseId + ':' + deviceId).digest('hex'));
+        const outcome = await db.runTransaction(async (tx) => {
+          const [licenseSnap,deviceSnap] = await Promise.all([tx.get(licenseRef),tx.get(deviceRef)]);
+          if (!licenseSnap.exists) return 'LICENSE_MISSING';
+          const license = licenseSnap.data() || {};
+          if (String(license.userId || '') !== uid || String(license.status || '') !== 'active') return 'LICENSE_INVALID';
+          const maxDevices = Math.max(1,Math.min(20,Number(license.maxDevices || 1)));
+          if (!deviceSnap.exists) {
+            const registered = await tx.get(db.collection('licenseDevices').where('licenseId','==',licenseId));
+            if (registered.size >= maxDevices) return 'DEVICE_LIMIT';
+          }
+          tx.set(deviceRef,{
+            licenseId,deviceId,userId:uid,deviceName,
+            firstSeenAt:deviceSnap.exists ? deviceSnap.get('firstSeenAt') : FieldValue.serverTimestamp(),
+            lastSeenAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+          },{ merge:true });
+          return 'OK';
+        });
+        if (outcome === 'DEVICE_LIMIT') return NextResponse.json({ error:'Batas perangkat Premium untuk kode ini sudah tercapai. Hubungi admin untuk melepas perangkat lama.', code:'DEVICE_LIMIT' }, { status:403, headers:{ 'Cache-Control':'no-store' } });
+        if (outcome !== 'OK') return NextResponse.json({ error:'Lisensi Premium akun ini tidak aktif atau tidak cocok.', code:'LICENSE_INVALID' }, { status:403, headers:{ 'Cache-Control':'no-store' } });
+      }
     }
     const expiry = dateValue(profile.expiresAt ?? profile.expires_at);
     const isExpired = !!expiry && expiry.getTime() <= Date.now();
