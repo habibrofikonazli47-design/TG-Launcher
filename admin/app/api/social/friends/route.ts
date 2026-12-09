@@ -18,7 +18,7 @@ function participants(data: any): string[] {
 function normalized(doc: QueryDocumentSnapshot | DocumentSnapshot) {
   const data = doc.data() || {};
   return {
-    id:Number(data.id || doc.id),
+    id:String(data.id ?? doc.id),
     requester_id:String(data.requester_id || data.requesterUid || ''),
     addressee_id:String(data.addressee_id || data.addresseeUid || ''),
     status:String(data.status || 'pending'),
@@ -132,9 +132,9 @@ export async function POST(req: NextRequest) {
       });
       return json({ success:true, friendship:{ id,status:'pending' } },201);
     }
-    const id = Number(body.id);
-    if (!Number.isSafeInteger(id) || id <= 0) return json({ error:'Permintaan teman tidak valid.' },400);
-    const ref = db.collection('socialFriendships').doc(String(id));
+    const id = String(body.id ?? '').trim();
+    if (!/^[A-Za-z0-9_-]{1,180}$/.test(id)) return json({ error:'Permintaan teman tidak valid.' },400);
+    const ref = db.collection('socialFriendships').doc(id);
     const snapshot = await ref.get();
     if (!snapshot.exists) return json({ error:'Relasi tidak ditemukan.' },404);
     const row = normalized(snapshot);
