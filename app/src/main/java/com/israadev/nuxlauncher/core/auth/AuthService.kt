@@ -664,11 +664,11 @@ object AuthService {
     /**
      * Dapatkan rincian paket langganan aktif dari backend TG Launcher
      */
-    suspend fun fetchSubscriptionInfo(uid: String, idToken: String? = null): SubscriptionInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchSubscriptionInfo(uid: String, idToken: String? = null, context: Context): SubscriptionInfo? = withContext(Dispatchers.IO) {
         if (uid.isBlank()) return@withContext null
         val activeUser = AccountManager.getActiveUser()
         if (activeUser == null || activeUser.uid != uid) return@withContext null
-        val synced = syncEntitlements(activeUser.copy(idToken = idToken?.takeIf { it.isNotBlank() } ?: activeUser.idToken))
+        val synced = syncEntitlements(activeUser.copy(idToken = idToken?.takeIf { it.isNotBlank() } ?: activeUser.idToken), context)
         SubscriptionInfo(
             isActivated = synced.isActivated,
             tier = synced.tier,
