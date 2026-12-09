@@ -43,7 +43,6 @@ import com.israadev.nuxlauncher.core.account.AccountManager
 import com.israadev.nuxlauncher.core.auth.AuthService
 import com.israadev.nuxlauncher.core.network.RemoteLauncherConfig
 import com.israadev.nuxlauncher.core.auth.AuthUser
-import com.israadev.nuxlauncher.core.auth.OtpCooldownManager
 import com.israadev.nuxlauncher.ui.components.NuxButton
 import com.israadev.nuxlauncher.ui.components.NuxCard
 import com.israadev.nuxlauncher.ui.theme.NuxColors
@@ -57,7 +56,6 @@ import kotlinx.coroutines.launch
 enum class AuthMode {
     LOGIN,
     REGISTER,
-    VERIFY_REGISTER_OTP,
     ACTIVATE_KEY,
     FORGOT_PASSWORD_EMAIL,
     FORGOT_PASSWORD_RESET
@@ -82,7 +80,6 @@ fun AuthScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var otpCode by remember { mutableStateOf("") }
     var licenseKey by remember { mutableStateOf("") }
 
     // Activation pending user
@@ -98,17 +95,6 @@ fun AuthScreen(
         if (!registrationEnabled && mode == AuthMode.REGISTER) {
             mode = AuthMode.LOGIN
             errorMessage = "Pendaftaran akun sedang dinonaktifkan oleh administrator TG Launcher."
-        }
-    }
-
-    // Monotonic Anti-Bypass Countdown timer for OTP
-    var countdown by remember { mutableIntStateOf(OtpCooldownManager.getRemainingSeconds()) }
-
-    LaunchedEffect(Unit) {
-        OtpCooldownManager.init(context)
-        while (isActive) {
-            countdown = OtpCooldownManager.getRemainingSeconds()
-            delay(500)
         }
     }
 
@@ -393,28 +379,6 @@ fun AuthScreen(
                     }
                 }
 
-                // Important Reminder to check SPAM folder when entering OTP
-                if (mode == AuthMode.VERIFY_REGISTER_OTP || mode == AuthMode.FORGOT_PASSWORD_RESET) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF261D0C))
-                            .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(16.dp))
-                            Text(
-                                text = "Code didn't arrive in Inbox? Make sure to check your SPAM / JUNK email folder. Please wait for cooldown before requesting again.",
-                                color = Color(0xFFFCD34D),
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-
                 // SUB-SCREENS
                 when (mode) {
                     // ==========================================
@@ -586,25 +550,6 @@ fun AuthScreen(
                                     return@NuxButton
                                 }
 
-                                if (RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "otpEnabled")) {
-                                    isLoading = true
-                                    errorMessage = ""
-                                    coroutineScope.launch {
-                                        AuthService.sendOtp(cleanEmail, cleanUser).fold(
-                                            onSuccess = { message ->
-                                                isLoading = false
-                                                successMessage = message
-                                                mode = AuthMode.VERIFY_REGISTER_OTP
-                                            },
-                                            onFailure = { err ->
-                                                isLoading = false
-                                                errorMessage = err.message ?: "Gagal mengirim OTP."
-                                            }
-                                        )
-                                    }
-                                    return@NuxButton
-                                }
-
                                 isLoading = true
                                 errorMessage = ""
                                 coroutineScope.launch {
@@ -612,15 +557,23 @@ fun AuthScreen(
                                     isLoading = false
                                     res.fold(
                                         onSuccess = { regResult ->
-                                            val syncedUser = AuthService.syncEntitlements(regResult.user, context)
-                                            AccountManager.saveAuthUser(context, syncedUser)
-                                            if (AccountManager.accounts.value.isEmpty()) {
-                                                AccountManager.addAccount(
-                                                    context,
-                                                    AccountManager.createGuestAccount(regResult.user.username)
-                                                )
+                                            if (regResult.verificationRequired) {
+                                                successMessage = regResult.message
+                                                    ?: "Akun dibuat. Periksa email kamu dan klik tautan verifikasi Firebase sebelum login."
+                                                password = ""
+                                                confirmPassword = ""
+                                                mode = AuthMode.LOGIN
+                                            } else {
+                                                val syncedUser = AuthService.syncEntitlements(regResult.user, context)
+                                                AccountManager.saveAuthUser(context, syncedUser)
+                                                if (AccountManager.accounts.value.isEmpty()) {
+                                                    AccountManager.addAccount(
+                                                        context,
+                                                        AccountManager.createGuestAccount(regResult.user.username)
+                                                    )
+                                                }
+                                                onAuthSuccess()
                                             }
-                                            onAuthSuccess()
                                         },
                                         onFailure = { err ->
                                             errorMessage = err.message ?: "Failed to register account."
@@ -646,51 +599,7 @@ fun AuthScreen(
                     }
 
                     // ==========================================
-                    // 3. VERIFY REGISTER OTP (DEPRECATED - BYPASS)
-                    // ==========================================
-                    AuthMode.VERIFY_REGISTER_OTP -> {
-                        Text("VERIFIKASI EMAIL", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                        Text("Masukkan kode 6 digit yang dikirim ke $email", color = Color(0xFF94A3B8), fontSize = 11.sp)
-                        AuthInputField(
-                            value = otpCode,
-                            onValueChange = { otpCode = it.filter(Char::isDigit).take(6); errorMessage = "" },
-                            label = "Kode OTP",
-                            placeholder = "000000",
-                            leadingIcon = Icons.Default.MarkEmailRead
-                        )
-                        NuxButton(
-                            onClick = {
-                                if (otpCode.length != 6) { errorMessage = "Masukkan kode OTP 6 digit."; return@NuxButton }
-                                isLoading = true
-                                errorMessage = ""
-                                coroutineScope.launch {
-                                    AuthService.verifyOtp(email, otpCode).fold(
-                                        onSuccess = {
-                                            AuthService.register(email, username, password).fold(
-                                                onSuccess = { regResult ->
-                                                    val syncedUser = AuthService.syncEntitlements(regResult.user, context)
-                                                    AccountManager.saveAuthUser(context, syncedUser)
-                                                    if (AccountManager.accounts.value.isEmpty()) AccountManager.addAccount(context, AccountManager.createGuestAccount(regResult.user.username))
-                                                    isLoading = false
-                                                    onAuthSuccess()
-                                                },
-                                                onFailure = { err -> isLoading = false; errorMessage = err.message ?: "Pendaftaran gagal." }
-                                            )
-                                        },
-                                        onFailure = { err -> isLoading = false; errorMessage = err.message ?: "Kode OTP tidak valid." }
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            backgroundColor = NuxColors.ForestGreen,
-                            contentColor = Color.White,
-                            enabled = !isLoading
-                        ) { Text(if (isLoading) tr("common.loading") else "Verifikasi & Buat Akun", fontWeight = FontWeight.Black, fontSize = 12.sp) }
-                        Text("Kembali ke pendaftaran", color = Color(0xFF38BDF8), fontSize = 11.sp, modifier = Modifier.clickable { mode = AuthMode.REGISTER; otpCode = "" })
-                    }
-
-                    // ==========================================
-                    // 4. MANDATORY LICENSE ACTIVATION GATE
+                    // 3. MANDATORY LICENSE ACTIVATION GATE
                     // ==========================================
                     AuthMode.ACTIVATE_KEY -> {
                         val user = pendingUser ?: AccountManager.launcherUser.value
