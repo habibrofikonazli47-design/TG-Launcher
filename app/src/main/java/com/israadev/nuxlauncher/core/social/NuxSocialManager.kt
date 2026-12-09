@@ -593,17 +593,17 @@ object NuxSocialManager {
         try {
             val response = AuthService.getApi("/api/social/friends", bearerToken = token).getOrElse { throw it }
             val items = JSONObject(response).optJSONArray("items") ?: org.json.JSONArray()
-            var friendshipId = 0
+            var friendshipId = ""
             for (i in 0 until items.length()) {
                 val item = items.optJSONObject(i) ?: continue
                 if (item.optString("requester_id") == targetUid &&
                     item.optString("addressee_id") == user.uid &&
                     item.optString("status") == "pending") {
-                    friendshipId = item.optInt("id")
+                    friendshipId = item.optString("id", "")
                     break
                 }
             }
-            if (friendshipId <= 0) return@withContext Result.failure(Exception("Permintaan teman tidak ditemukan"))
+            if (friendshipId.isBlank()) return@withContext Result.failure(Exception("Permintaan teman tidak ditemukan"))
             val payload = JSONObject().put("action", "accept").put("id", friendshipId).toString()
             AuthService.postApi("/api/social/friends", payload, bearerToken = token).map { Unit }.also {
                 if (it.isSuccess) fetchFriends()
@@ -617,14 +617,14 @@ object NuxSocialManager {
         try {
             val response = AuthService.getApi("/api/social/friends", bearerToken = token).getOrElse { throw it }
             val items = JSONObject(response).optJSONArray("items") ?: org.json.JSONArray()
-            var friendshipId = 0
+            var friendshipId = ""
             for (i in 0 until items.length()) {
                 val item = items.optJSONObject(i) ?: continue
                 val matches = (item.optString("requester_id") == user.uid && item.optString("addressee_id") == targetUid) ||
                     (item.optString("requester_id") == targetUid && item.optString("addressee_id") == user.uid)
-                if (matches) { friendshipId = item.optInt("id"); break }
+                if (matches) { friendshipId = item.optString("id", ""); break }
             }
-            if (friendshipId <= 0) return@withContext Result.failure(Exception("Pertemanan tidak ditemukan"))
+            if (friendshipId.isBlank()) return@withContext Result.failure(Exception("Pertemanan tidak ditemukan"))
             val payload = JSONObject().put("action", "remove").put("id", friendshipId).toString()
             AuthService.postApi("/api/social/friends", payload, bearerToken = token).map { Unit }.also {
                 if (it.isSuccess) fetchFriends()
@@ -638,14 +638,14 @@ object NuxSocialManager {
         try {
             val response = AuthService.getApi("/api/social/friends", bearerToken = token).getOrElse { throw it }
             val items = JSONObject(response).optJSONArray("items") ?: org.json.JSONArray()
-            var friendshipId = 0
+            var friendshipId = ""
             for (i in 0 until items.length()) {
                 val item = items.optJSONObject(i) ?: continue
                 val matches = (item.optString("requester_id") == user.uid && item.optString("addressee_id") == targetUid) ||
                     (item.optString("requester_id") == targetUid && item.optString("addressee_id") == user.uid)
-                if (matches) { friendshipId = item.optInt("id"); break }
+                if (matches) { friendshipId = item.optString("id", ""); break }
             }
-            if (friendshipId <= 0) return@withContext Result.failure(Exception("Relasi pengguna tidak ditemukan"))
+            if (friendshipId.isBlank()) return@withContext Result.failure(Exception("Relasi pengguna tidak ditemukan"))
             val payload = JSONObject().put("action", "block").put("id", friendshipId).toString()
             val result = AuthService.postApi("/api/social/friends", payload, bearerToken = token).map { Unit }
             if (result.isSuccess && _activeChatFriend.value?.uid == targetUid) closeChat()
