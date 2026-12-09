@@ -39,9 +39,41 @@ export async function POST(req: NextRequest) {
     });
     if (!allowed) return reply({ error: 'Terlalu banyak percobaan. Tunggu 15 menit lalu coba kembali.' }, 429);
 
+    const auth = getAuth(app);
     let account;
-    try { account = await getAuth(app).getUserByEmail(email); }
-    catch { return reply({ error: 'Email tersebut belum terdaftar di akun TG Launcher.' }, 404); }
+    try {
+      account = await auth.getUserByEmail(email);
+    } catch (error) {
+      const authCode = String((error as { code?: string })?.code || '');
+      // Only treat Firebase's explicit user-not-found response as a missing account.
+      // Other Auth/API errors must reach the 503 handler instead of misleading users.
+      if (authCode !== 'auth/user-not-found') throw error;
+
+      // The Admin Panel is backed by Firestore user profiles. Older/migrated accounts
+      // may be present there even when lookup by email does not resolve directly.
+      const profiles = await db.collection('users').where('email', '==', email).limit(2).get();
+      if (profiles.size > 1) {
+        return reply({ error: 'Data email pengguna ganda di database. Hubungi admin untuk sinkronisasi akun.' }, 409);
+      }
+      if (profiles.empty) {
+        return reply({ error: 'Email tersebut belum terdaftar di akun TG Launcher.' }, 404);
+      }
+
+      // A Firestore profile alone is not sufficient to activate an account:
+      // verify that its UID still belongs to a real Firebase Authentication user.
+      try {
+        account = await auth.getUser(profiles.docs[0].id);
+      } catch (profileAuthError) {
+        const profileAuthCode = String((profileAuthError as { code?: string })?.code || '');
+        if (profileAuthCode === 'auth/user-not-found') {
+          return reply({ error: 'Email tercatat di daftar Pengguna Admin, tetapi akun Firebase Authentication belum ditemukan. Akun perlu disinkronkan sebelum redeem.' }, 409);
+        }
+        throw profileAuthError;
+      }
+      if (String(account.email || '').trim().toLowerCase() !== email) {
+        return reply({ error: 'Data email dan UID akun tidak cocok. Hubungi admin untuk sinkronisasi.' }, 409);
+      }
+    }
     if (account.disabled) return reply({ error: 'Akun TG Launcher ini sedang dinonaktifkan.' }, 403);
 
     const fingerprint = createHash('sha256').update(key).digest('hex');
