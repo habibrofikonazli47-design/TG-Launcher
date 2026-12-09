@@ -189,21 +189,30 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         email,password:String(body.password || ''),returnSecureToken:true,
       });
       const displayName = String(body.username || auth.email.split('@')[0]).trim().slice(0,32);
-      await firebasePost('accounts:update',{ idToken:auth.idToken,displayName,returnSecureToken:true });
+      const pendingVerificationRef = db.collection('pendingEmailVerifications').doc(String(auth.localId));
+      let pendingRecordCreated = false;
       try {
-        await firebasePost('accounts:sendOobCode',{
-          requestType:'VERIFY_EMAIL',
-          idToken:auth.idToken,
-        });
-        await db.collection('pendingEmailVerifications').doc(String(auth.localId)).set({
+        // Mark the account as pending before any follow-up Firebase operation can fail.
+        await pendingVerificationRef.set({
           uid:String(auth.localId),
           email,
           createdAt:new Date(),
           provider:'firebase-auth',
         });
+        pendingRecordCreated = true;
+        await firebasePost('accounts:update',{ idToken:auth.idToken,displayName,returnSecureToken:true });
+        await firebasePost('accounts:sendOobCode',{
+          requestType:'VERIFY_EMAIL',
+          idToken:auth.idToken,
+        });
       } catch (error) {
-        // Avoid leaving an account that cannot complete the verification flow.
-        await firebasePost('accounts:delete',{ idToken:auth.idToken }).catch(() => null);
+        // Keep the pending marker if account deletion fails so login remains blocked.
+        const accountDeleted = await firebasePost('accounts:delete',{ idToken:auth.idToken })
+          .then(() => true)
+          .catch(() => false);
+        if (accountDeleted && pendingRecordCreated) {
+          await pendingVerificationRef.delete().catch(() => null);
+        }
         throw error;
       }
       return NextResponse.json({
