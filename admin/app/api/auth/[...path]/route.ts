@@ -158,11 +158,17 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
       });
       const account = await firebasePost('accounts:lookup',{ idToken:auth.idToken });
       const firebaseUser = account?.users?.[0];
-      if (firebaseUser?.emailVerified !== true) {
+      const { db } = firebaseAdminFirestore();
+      const pendingVerificationRef = db.collection('pendingEmailVerifications').doc(String(auth.localId));
+      const pendingVerification = await pendingVerificationRef.get();
+      if (firebaseUser?.emailVerified !== true && pendingVerification.exists) {
         return NextResponse.json(
           { error:'Email belum diverifikasi. Buka tautan verifikasi yang dikirim Firebase ke email kamu, lalu coba login kembali.' },
           { status:403 },
         );
+      }
+      if (firebaseUser?.emailVerified === true && pendingVerification.exists) {
+        await pendingVerificationRef.delete();
       }
       const profile = await ensureProfile(String(auth.localId),String(auth.email).toLowerCase(),String(auth.displayName || auth.email.split('@')[0]));
       if (profile.status === 'blocked') return NextResponse.json({ error:'Akun ini diblokir oleh administrator.' },{ status:403 });
@@ -188,6 +194,12 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         await firebasePost('accounts:sendOobCode',{
           requestType:'VERIFY_EMAIL',
           idToken:auth.idToken,
+        });
+        await db.collection('pendingEmailVerifications').doc(String(auth.localId)).set({
+          uid:String(auth.localId),
+          email,
+          createdAt:new Date(),
+          provider:'firebase-auth',
         });
       } catch (error) {
         // Avoid leaving an account that cannot complete the verification flow.
