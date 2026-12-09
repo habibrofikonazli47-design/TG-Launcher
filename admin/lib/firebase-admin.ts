@@ -1,4 +1,5 @@
 import { App, cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth, Auth } from 'firebase-admin/auth';
 import { getFirestore, Firestore } from 'firebase-admin/firestore';
 
 let firebaseApp: App | null = null;
@@ -42,4 +43,8 @@ export function firebaseAdminFirestore(): { app: App; db: Firestore } {
   }
 
   return { app: firebaseApp, db: getFirestore(firebaseApp) };
+}
+
+export function firebaseAdminAuth(): Auth {
+  return getAuth(firebaseAdminFirestore().app);
 }
