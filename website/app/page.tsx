@@ -5,12 +5,19 @@ import { FormEvent, useEffect, useState } from 'react';
 const defaultDownloadUrl = 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/latest';
 
 export default function Home() {
-  const [downloadUrl, setDownloadUrl] = useState(defaultDownloadUrl);\n  const [email, setEmail] = useState('');
+  const [downloadUrl, setDownloadUrl] = useState(defaultDownloadUrl);
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string; detail?: string } | null>(null);
 
-  useEffect(() => {\n    fetch('/api/site-config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {\n      if (typeof data?.downloadUrl === 'string' && data.downloadUrl.startsWith('https://')) setDownloadUrl(data.downloadUrl);\n    }).catch(() => {});\n  }, []);\n\n  async function redeem(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    fetch('/api/site-config', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
+      if (typeof data?.downloadUrl === 'string' && data.downloadUrl.startsWith('https://')) setDownloadUrl(data.downloadUrl);
+    }).catch(() => {});
+  }, []);
+
+  async function redeem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setResult(null);
     try {
