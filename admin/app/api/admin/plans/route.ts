@@ -1,6 +1,43 @@
-import { NextRequest,NextResponse } from 'next/server';
-import { database, ensureSchema } from '@/lib/db';
-import { getCookieName,verifySession } from '@/lib/server';
-export const runtime='nodejs';
-export async function GET(req:NextRequest){if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});try{await ensureSchema();return NextResponse.json(await database()`SELECT code,name,features,limits,updated_at FROM plans ORDER BY code`);}catch(e:any){return NextResponse.json({error:e.message},{status:503});}}
-export async function PATCH(req:NextRequest){if(!verifySession(req.cookies.get(getCookieName())?.value))return NextResponse.json({error:'Unauthorized'},{status:401});try{await ensureSchema();const b=await req.json();if(!['free','premium'].includes(b.code)||typeof b.name!=='string'||!b.name.trim()||!Array.isArray(b.features)||!b.features.every((x:any)=>typeof x==='string'&&x.trim())||!b.limits||typeof b.limits!=='object'||Array.isArray(b.limits)||Object.values(b.limits).some((v:any)=>typeof v!=='number'||!Number.isFinite(v)||v< -1))return NextResponse.json({error:'Data paket tidak valid. Batas penggunaan harus berupa angka (gunakan -1 untuk tanpa batas).'},{status:400});const rows=await database()`UPDATE plans SET name=${b.name},features=${JSON.stringify(b.features)}::jsonb,limits=${JSON.stringify(b.limits)}::jsonb,updated_at=now() WHERE code=${b.code} RETURNING code,name,features,limits,updated_at`;if(!rows.length)return NextResponse.json({error:'Paket tidak ditemukan'},{status:404});await database()`INSERT INTO admin_audit_logs(actor,action,detail) VALUES('admin','plan.update',${JSON.stringify({code:b.code,name:b.name,features:b.features,limits:b.limits})}::jsonb)`;return NextResponse.json(rows[0]);}catch(e:any){return NextResponse.json({error:e.message},{status:400});}}
+import { NextRequest, NextResponse } from 'next/server';
+import { getPlan, listPlans, setPlan, appendAdminAuditLog } from '@/lib/firestore-repository';
+import { getCookieName, verifySession } from '@/lib/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function authorized(req: NextRequest) {
+  return verifySession(req.cookies.get(getCookieName())?.value);
+}
+
+export async function GET(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  try {
+    const rows = await listPlans();
+    return NextResponse.json(rows);
+  } catch (error) {
+    console.error('[admin/plans/firestore-get]', error);
+    return NextResponse.json({ error:'Paket tidak dapat dimuat dari Firestore.' }, { status:503 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  try {
+    const body = await req.json();
+    if (!['free','premium'].includes(body.code) || typeof body.name !== 'string' || !body.name.trim() ||
+        !Array.isArray(body.features) || !body.features.every((item: unknown) => typeof item === 'string' && item.trim()) ||
+        !body.limits || typeof body.limits !== 'object' || Array.isArray(body.limits) ||
+        Object.values(body.limits).some((value: any) => typeof value !== 'number' || !Number.isFinite(value) || value < -1)) {
+      return NextResponse.json({ error:'Data paket tidak valid. Batas penggunaan harus berupa angka (gunakan -1 untuk tanpa batas).' }, { status:400 });
+    }
+    const existing = await getPlan(String(body.code));
+    if (!existing) return NextResponse.json({ error:'Paket tidak ditemukan.' }, { status:404 });
+    const next = { ...existing, name:body.name.trim(), features:body.features, limits:body.limits };
+    await setPlan(String(body.code), next);
+    await appendAdminAuditLog('admin','plan.update',{ code:body.code, name:body.name, features:body.features, limits:body.limits });
+    return NextResponse.json({ ...next, code:body.code });
+  } catch (error) {
+    console.error('[admin/plans/firestore-patch]', error);
+    return NextResponse.json({ error:'Paket gagal disimpan ke Firestore.' }, { status:503 });
+  }
+}

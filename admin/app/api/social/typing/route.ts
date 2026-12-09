@@ -11,28 +11,17 @@ function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function acceptedFriend(req: NextRequest, myUid: string, friendUid: string) {
-  const endpoint = process.env.TG_SOCIAL_SUPABASE_FUNCTION_URL?.trim();
-  const key = process.env.TG_SOCIAL_SUPABASE_PUBLISHABLE_KEY?.trim();
-  const authorization = req.headers.get('authorization') || '';
-  if (!endpoint || !key || !authorization.startsWith('Bearer ')) return false;
-
-  const target = new URL(endpoint);
-  target.searchParams.set('op', 'friends');
-  const response = await fetch(target, {
-    method: 'GET',
-    headers: { apikey: key, authorization, accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10000),
+async function acceptedFriend(myUid: string, friendUid: string) {
+  const { db } = firebaseAdminFirestore();
+  const snapshot = await db.collection('socialFriendships')
+    .where('participantUids','array-contains',myUid).limit(500).get();
+  return snapshot.docs.some((doc) => {
+    const data = doc.data();
+    const requester = String(data.requester_id || data.requesterUid || '');
+    const addressee = String(data.addressee_id || data.addresseeUid || '');
+    return data.status === 'accepted' &&
+      ((requester === myUid && addressee === friendUid) || (requester === friendUid && addressee === myUid));
   });
-  if (!response.ok) return false;
-  const payload = await response.json().catch(() => ({}));
-  const items = Array.isArray(payload?.items) ? payload.items : [];
-  return items.some((item: any) =>
-    item?.status === 'accepted' &&
-    ((item.requester_id === myUid && item.addressee_id === friendUid) ||
-      (item.requester_id === friendUid && item.addressee_id === myUid)),
-  );
 }
 
 async function context(req: NextRequest, friendUid: string) {
@@ -44,7 +33,7 @@ async function context(req: NextRequest, friendUid: string) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(friendUid) || friendUid === user.uid) {
     return { error: json({ error: 'ID teman tidak valid.' }, 400) } as const;
   }
-  if (!(await acceptedFriend(req, user.uid, friendUid))) {
+  if (!(await acceptedFriend(user.uid, friendUid))) {
     return { error: json({ error: 'Typing hanya tersedia untuk teman yang sudah diterima.' }, 403) } as const;
   }
   const chatId = [user.uid, friendUid].sort().join('_');
