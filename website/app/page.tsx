@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 
-const downloadUrl = process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL || '#download';
+const downloadUrl = process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL || 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/latest';
 
 export default function Home() {
   const [email, setEmail] = useState('');
