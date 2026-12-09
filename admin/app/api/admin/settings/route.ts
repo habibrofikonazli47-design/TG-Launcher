@@ -34,6 +34,10 @@ export async function GET(req: NextRequest) {
       const value = stored[key];
       settings[key] = value && typeof value === 'object' ? { ...fallback, ...value } : { ...fallback };
     }
+    // Do not expose retired custom-OTP settings left in older Firestore documents.
+    for (const key of ['otpEnabled','otpRequireEmailVerification','otpExpiryMinutes','otpCooldownSeconds','otpMaxAttempts','otpMaxPerHour']) {
+      delete settings.accounts[key];
+    }
     const social = settings.social || {};
     const encryptedSecret = typeof social.livekitApiSecretEncrypted === 'string' ? social.livekitApiSecretEncrypted : '';
     const encryptedKey = typeof social.livekitApiKeyEncrypted === 'string' ? social.livekitApiKeyEncrypted : '';
