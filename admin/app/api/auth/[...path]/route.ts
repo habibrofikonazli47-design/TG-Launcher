@@ -175,7 +175,7 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         return NextResponse.json({ error:'Pendaftaran akun sedang dinonaktifkan oleh administrator.' },{ status:403 });
       }
       const email = String(body.email || '').trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error:'Alamat email tidak valid.' },{ status:400 });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error:'Alamat email tidak valid.' },{ status:400 });
       const { db } = firebaseAdminFirestore();
       const ipLimit = await enforceIpRateLimit(db,req,'register',5);
       if (ipLimit) return ipLimit;
