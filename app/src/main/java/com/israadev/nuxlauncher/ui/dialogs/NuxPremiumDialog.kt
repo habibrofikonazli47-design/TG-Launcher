@@ -165,7 +165,7 @@ fun NuxPremiumDialog(
         val uid = launcherUser?.uid
         if (!uid.isNullOrBlank()) {
             isRefreshingInfo = true
-            val info = AuthService.fetchSubscriptionInfo(uid, launcherUser?.idToken)
+            val info = AuthService.fetchSubscriptionInfo(uid, launcherUser?.idToken, context)
             if (info != null) {
                 subscriptionInfo = info
                 if (launcherUser != null && (launcherUser!!.activatedAt == null || launcherUser!!.expiresAt == null)) {
