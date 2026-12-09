@@ -84,8 +84,33 @@ export async function POST(req: NextRequest) {
     if (action === 'request') {
       const target = String(body.targetUserId || '').trim();
       if (!/^[A-Za-z0-9_-]{3,128}$/.test(target) || target === user.uid) return json({ error:'Pengguna tujuan tidak valid.' },400);
-      const targetProfile = await db.collection('socialProfiles').doc(target).get();
-      if (!targetProfile.exists) return json({ error:'Pengguna TG tidak ditemukan atau belum memiliki profil sosial.' },404);
+      const targetProfileRef = db.collection('socialProfiles').doc(target);
+      let targetProfile = await targetProfileRef.get();
+      if (!targetProfile.exists) {
+        // A registered account can be discovered while offline, before its
+        // owner has opened the Social screen and created a public profile.
+        const account = await db.collection('users').doc(target).get();
+        const accountData = account.data() || {};
+        const accountStatus = String(accountData.status || 'active').toLowerCase();
+        if (!account.exists || ['disabled','banned','suspended','deleted','inactive'].includes(accountStatus)) {
+          return json({ error:'Pengguna TG tidak ditemukan atau tidak tersedia.' },404);
+        }
+        const username = String(accountData.displayName || accountData.username || 'TG Player').trim().slice(0,32) || 'TG Player';
+        await targetProfileRef.set({
+          uid:target,
+          username,
+          usernameLower:username.toLowerCase(),
+          avatarUrl:String(accountData.photoURL || accountData.avatarUrl || ''),
+          bio:'',
+          platform:'android',
+          presence:'offline',
+          createdAt:FieldValue.serverTimestamp(),
+          updatedAt:FieldValue.serverTimestamp(),
+          schemaVersion:1,
+          source:'firestore-primary',
+        },{ merge:true });
+        targetProfile = await targetProfileRef.get();
+      }
       const existing = links.find((row) => participants({ requester_id:row.requester_id,addressee_id:row.addressee_id }).includes(target));
       if (existing?.status === 'blocked') return json({ error:'Permintaan teman tidak dapat dikirim ke pengguna ini.' },403);
       if (existing?.status === 'accepted') return json({ success:true, friendship:{ id:existing.id,status:'accepted' } });
