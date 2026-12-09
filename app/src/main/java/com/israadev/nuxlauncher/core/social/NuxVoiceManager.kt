@@ -205,7 +205,7 @@ object NuxVoiceManager {
     /**
      * Terhubung ke voice room TG Launcher setelah memeriksa kebijakan admin dan hak paket.
      */
-    fun joinVoiceRoom(roomId: String, user: AuthUser) {
+    fun joinVoiceRoom(roomId: String, user: AuthUser, password: String = "") {
         val config = RemoteLauncherConfig.config.value
         if (!RemoteLauncherConfig.isEnabled(config, "social", "voiceEnabled") ||
             !RemoteLauncherConfig.isEnabled(config, "social", "livekitEnabled")) {
@@ -251,7 +251,8 @@ object NuxVoiceManager {
 
                 val payload = JSONObject().apply {
                     put("action", "join")
-                    put("roomName", roomId)
+                    put("roomId", roomId)
+                    put("password", password)
                 }
                 val requestBody = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
                 val req = Request.Builder()

@@ -1,0 +1,13 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // TG Launcher currently accesses Firestore only through trusted server
+    // routes using Firebase Admin SDK. Admin SDK requests bypass these rules.
+    // Keep all direct client access blocked until a collection has a reviewed,
+    // least-privilege client access policy.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

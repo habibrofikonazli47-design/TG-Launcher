@@ -209,7 +209,7 @@ object NuxAIEngine {
                 val request = Request.Builder()
                     .url(OPENROUTER_ENDPOINT)
                     .addHeader("Authorization", "Bearer $currentKey")
-                    .addHeader("HTTP-Referer", "https://tg-launcher-admin-habibrofikonazli.vercel.app")
+                    .addHeader("HTTP-Referer", "https://tg-launcher-admin-sigma.vercel.app")
                     .addHeader("X-Title", "TG Launcher Mobile")
                     .addHeader("Content-Type", "application/json")
                     .post(payload.toString().toRequestBody("application/json".toMediaType()))
