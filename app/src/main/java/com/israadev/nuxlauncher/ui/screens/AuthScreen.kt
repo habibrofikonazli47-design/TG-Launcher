@@ -612,7 +612,7 @@ fun AuthScreen(
                                     isLoading = false
                                     res.fold(
                                         onSuccess = { regResult ->
-                                            val syncedUser = AuthService.syncEntitlements(regResult.user)
+                                            val syncedUser = AuthService.syncEntitlements(regResult.user, context)
                                             AccountManager.saveAuthUser(context, syncedUser)
                                             if (AccountManager.accounts.value.isEmpty()) {
                                                 AccountManager.addAccount(
