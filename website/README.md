@@ -4,14 +4,19 @@ Public marketing and Premium redeem portal. This is a separate Vercel project fr
 
 ## Deploy
 
-Create a Vercel project connected to this repository with **Root Directory** set to `website`. Keep the existing Admin project and its domain untouched.
+Create a Vercel project linked to this repository with **Root Directory** set to `website`. Keep the existing Admin project and its domain untouched.
 
-Required production environment variable:
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: same Firebase service-account JSON used by the Admin API. Store it only as a server-side secret; never prefix it with `NEXT_PUBLIC_`.
+Optional server-side environment variable:
+- `TG_ADMIN_API_BASE_URL`: defaults to `https://tg-launcher-admin-sigma.vercel.app`. The website proxies redeem requests to the existing Admin API; Firebase service-account credentials remain only in the Admin project.
 
 Optional:
-- `NEXT_PUBLIC_ANDROID_DOWNLOAD_URL`: direct APK download URL.
+- `NEXT_PUBLIC_ANDROID_DOWNLOAD_URL`: direct APK URL or GitHub latest-release page.
 
-The public API verifies the account email through Firebase Authentication and atomically claims the matching SHA-256 license fingerprint in Firestore. It activates Premium on the account immediately; the Android app subsequently registers each device through the existing authenticated activation endpoint, which enforces the license's `maxDevices` limit.
+## Redeem flow
 
-Admin code management remains in the existing Admin Panel > Kode Premium. Set duration and maximum devices when generating a code. Codes are single-account claims; the selected device allowance applies to that account.
+1. Visitor enters an email registered with TG Launcher and a one-time Premium code.
+2. The public site forwards the request to the Admin API.
+3. The Admin API verifies the account through Firebase Authentication, validates the SHA-256 code fingerprint, rate-limits attempts, and atomically activates the existing Firestore license and user profile.
+4. The Android app subsequently registers devices through the existing authenticated license activation flow, which enforces the configured `maxDevices` limit.
+
+Admin code management remains in **Admin Panel > Kode Premium**. Set duration and maximum devices when generating a code. Codes are single-account claims; the selected device allowance applies to that account.
