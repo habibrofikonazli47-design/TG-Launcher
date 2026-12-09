@@ -7,7 +7,7 @@ import { getAppSettings, getUserProfile, setUserProfile } from '@/lib/firestore-
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const FIREBASE_WEB_API_KEY = 'AIzaSyDIqvaTHjuwNboBXcVDoY1JYJntS0ECsJ0';
+const FIREBASE_WEB_API_KEY = 'AIzaSyCU1iMsYt08mvp79Ix9Dyoww_nT_gn8doU';
 const IDENTITY = 'https://identitytoolkit.googleapis.com/v1';
 const SECURE_TOKEN = 'https://securetoken.googleapis.com/v1/token';
 
