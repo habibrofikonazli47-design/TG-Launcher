@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const fallback = 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/latest';
 
 export async function GET() {
-  const base = (process.env.TG_ADMIN_API_BASE_URL || 'https://tg-launcher-admin-sigma.vercel.app').replace(/\\/$/, '');
+  const base = (process.env.TG_ADMIN_API_BASE_URL || 'https://tg-launcher-admin-sigma.vercel.app').replace(/\/$/, '');
   try {
     const response = await fetch(base + '/api/app/config', { cache: 'no-store' });
     if (!response.ok) throw new Error('Admin config unavailable');
