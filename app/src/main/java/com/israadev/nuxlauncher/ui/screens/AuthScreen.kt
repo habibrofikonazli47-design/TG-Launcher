@@ -470,7 +470,7 @@ fun AuthScreen(
                                     isLoading = false
                                     res.fold(
                                         onSuccess = { loginResult ->
-                                            val syncedUser = AuthService.syncEntitlements(loginResult.user)
+                                            val syncedUser = AuthService.syncEntitlements(loginResult.user, context)
                                             AccountManager.saveAuthUser(context, syncedUser)
                                             if (AccountManager.accounts.value.isEmpty()) {
                                                 AccountManager.addAccount(
@@ -612,7 +612,7 @@ fun AuthScreen(
                                     isLoading = false
                                     res.fold(
                                         onSuccess = { regResult ->
-                                            val syncedUser = AuthService.syncEntitlements(regResult.user)
+                                            val syncedUser = AuthService.syncEntitlements(regResult.user, context)
                                             AccountManager.saveAuthUser(context, syncedUser)
                                             if (AccountManager.accounts.value.isEmpty()) {
                                                 AccountManager.addAccount(
@@ -668,7 +668,7 @@ fun AuthScreen(
                                         onSuccess = {
                                             AuthService.register(email, username, password).fold(
                                                 onSuccess = { regResult ->
-                                                    val syncedUser = AuthService.syncEntitlements(regResult.user)
+                                                    val syncedUser = AuthService.syncEntitlements(regResult.user, context)
                                                     AccountManager.saveAuthUser(context, syncedUser)
                                                     if (AccountManager.accounts.value.isEmpty()) AccountManager.addAccount(context, AccountManager.createGuestAccount(regResult.user.username))
                                                     isLoading = false
