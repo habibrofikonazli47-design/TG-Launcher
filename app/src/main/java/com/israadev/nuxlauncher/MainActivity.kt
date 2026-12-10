@@ -74,9 +74,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val launcherUser by AccountManager.launcherUser.collectAsState()
             val remoteConfig by RemoteLauncherConfig.config.collectAsState()
-            var mandatoryUpdate by remember { mutableStateOf<AndroidUpdateInfo?>(null) }
-            var isDownloadingMandatoryUpdate by remember { mutableStateOf(false) }
-            var mandatoryUpdateError by remember { mutableStateOf<String?>(null) }
+            var pendingUpdate by remember { mutableStateOf<AndroidUpdateInfo?>(null) }
+            var isDownloadingUpdate by remember { mutableStateOf(false) }
+            var updateDownloadError by remember { mutableStateOf<String?>(null) }
 
             // Ambil konfigurasi fitur dan kebijakan TG Launcher dari admin panel.
             LaunchedEffect(Unit) {
@@ -87,10 +87,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Paksa update hanya ketika admin mengaktifkan kebijakan forceUpdate.
+            // Periksa update setiap aplikasi dibuka. Update biasa menampilkan dialog
+            // yang bisa ditutup; update wajib tidak bisa dilewati.
             LaunchedEffect(Unit) {
                 UpdateManager.checkForUpdate(this@MainActivity).onSuccess { info ->
-                    if (info.isMandatory) mandatoryUpdate = info
+                    if (info.isUpdateAvailable) pendingUpdate = info
                 }
             }
 
@@ -123,18 +124,23 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            mandatoryUpdate?.let { update ->
+                            pendingUpdate?.let { update ->
                                 AlertDialog(
-                                    onDismissRequest = { /* pembaruan wajib: dialog tidak dapat ditutup */ },
-                                    title = { Text("Pembaruan TG Launcher wajib") },
+                                    onDismissRequest = {
+                                        if (!update.isMandatory && !isDownloadingUpdate) pendingUpdate = null
+                                    },
+                                    title = {
+                                        Text(if (update.isMandatory) "Pembaruan TG Launcher wajib" else "Pembaruan TG Launcher tersedia")
+                                    },
                                     text = {
                                         Text(
-                                            "Versi terbaru tersedia: ${update.version}\n" +
-                                            "Versi terpasang: ${update.localVersion}\n" +
-                                            (if (update.fileSize > 0) "Ukuran APK: ${android.text.format.Formatter.formatShortFileSize(this@MainActivity, update.fileSize)}\n" else "") +
-                                            "\n${update.changelog}\n\nSilakan unduh dan pasang versi terbaru untuk melanjutkan."
+                                            "Versi terbaru tersedia: ${update.version}\\n" +
+                                            "Versi terpasang: ${update.localVersion}\\n" +
+                                            (if (update.fileSize > 0) "Ukuran APK: ${android.text.format.Formatter.formatShortFileSize(this@MainActivity, update.fileSize)}\\n" else "") +
+                                            "\\n${update.changelog}\\n\\n" +
+                                            if (update.isMandatory) "Pembaruan ini wajib dipasang untuk melanjutkan." else "Pasang sekarang untuk menggunakan versi terbaru."
                                         )
-                                        mandatoryUpdateError?.let { error ->
+                                        updateDownloadError?.let { error ->
                                             Text(
                                                 text = "Gagal: $error",
                                                 color = androidx.compose.ui.graphics.Color(0xFFD32F2F)
@@ -143,24 +149,29 @@ class MainActivity : ComponentActivity() {
                                     },
                                     confirmButton = {
                                         Button(
-                                            enabled = !isDownloadingMandatoryUpdate,
+                                            enabled = !isDownloadingUpdate,
                                             onClick = {
-                                                if (!isDownloadingMandatoryUpdate) {
-                                                    isDownloadingMandatoryUpdate = true
-                                                    mandatoryUpdateError = null
+                                                if (!isDownloadingUpdate) {
+                                                    isDownloadingUpdate = true
+                                                    updateDownloadError = null
                                                     lifecycleScope.launch {
                                                         val result = UpdateManager.downloadAndInstall(this@MainActivity, update)
-                                                        isDownloadingMandatoryUpdate = false
+                                                        isDownloadingUpdate = false
                                                         result.onFailure { error ->
-                                                            mandatoryUpdateError = error.message ?: "Gagal mengunduh pembaruan."
+                                                            updateDownloadError = error.message ?: "Gagal mengunduh pembaruan."
                                                         }
                                                     }
                                                 }
                                             }
                                         ) {
-                                            Text(if (isDownloadingMandatoryUpdate) "Mengunduh & Memasang..." else "Unduh & Pasang")
+                                            Text(if (isDownloadingUpdate) "Mengunduh & Memasang..." else "Unduh & Pasang")
                                         }
-                                    }
+                                    },
+                                    dismissButton = if (update.isMandatory) null else ({
+                                        Button(onClick = { pendingUpdate = null }, enabled = !isDownloadingUpdate) {
+                                            Text("Nanti")
+                                        }
+                                    })
                                 )
                             }
                         }
