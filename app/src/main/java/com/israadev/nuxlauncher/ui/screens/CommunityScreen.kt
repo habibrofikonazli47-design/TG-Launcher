@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.Duration
 
@@ -52,7 +53,6 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     var storyText by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
-    var selectedMediaType by remember { mutableStateOf("photo") }
 
     suspend fun reload() {
         loading = true
@@ -93,8 +93,20 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                     else -> throw Exception("Pilih foto, video, atau audio yang didukung.")
                 }
                 val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: throw Exception("File tidak dapat dibaca.")
+                    val stream = context.contentResolver.openInputStream(uri) ?: throw Exception("File tidak dapat dibaca.")
+                    stream.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 50 * 1024 * 1024) throw Exception("Ukuran file melebihi batas video 50 MB.")
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
                 }
                 val fileName = (uri.lastPathSegment ?: "story-media").substringAfterLast('/')
                 val token = NuxSocialManager.getAuthToken(forceRefresh = true)
@@ -223,13 +235,13 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                                 finally { publishing = false }
                             }
                         }) { Text("Terbitkan teks") }
-                        OutlinedButton(enabled = !publishing, onClick = { selectedMediaType = "photo"; mediaPicker.launch("image/*") }) {
+                        OutlinedButton(enabled = !publishing, onClick = { mediaPicker.launch("image/*") }) {
                             Icon(Icons.Outlined.Image, null); Text("Foto")
                         }
-                        OutlinedButton(enabled = !publishing, onClick = { selectedMediaType = "video"; mediaPicker.launch("video/*") }) {
+                        OutlinedButton(enabled = !publishing, onClick = { mediaPicker.launch("video/*") }) {
                             Icon(Icons.Outlined.VideoLibrary, null); Text("Video")
                         }
-                        OutlinedButton(enabled = !publishing, onClick = { selectedMediaType = "voice"; mediaPicker.launch("audio/*") }) {
+                        OutlinedButton(enabled = !publishing, onClick = { mediaPicker.launch("audio/*") }) {
                             Icon(Icons.Outlined.Mic, null); Text("Suara")
                         }
                     }
