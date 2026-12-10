@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
   const text = String(body.text || '').trim().slice(0, 1000);
   const mediaUrl = String(body.mediaUrl || '').trim().slice(0, 2048);
   const storagePath = String(body.storagePath || '').trim().slice(0, 512);
-  if (!allowed.includes(type) || (type === 'text' && !text) || (type !== 'text' && !mediaUrl && !storagePath)) return json({ error: 'Konten Story tidak valid.' }, 400);
+  if (!allowed.includes(type) || (type === 'text' && !text) || (type !== 'text' && !storagePath)) return json({ error: 'Konten Story tidak valid.' }, 400);
   if (mediaUrl && !/^https:\/\//i.test(mediaUrl)) return json({ error: 'URL media harus HTTPS.' }, 400);
   if (storagePath && (!storagePath.startsWith(`stories/${user.uid}/`) || storagePath.includes('..'))) return json({ error: 'Lokasi media tidak valid.' }, 400);
   try {
