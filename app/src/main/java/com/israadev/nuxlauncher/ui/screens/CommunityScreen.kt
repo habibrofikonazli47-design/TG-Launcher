@@ -39,7 +39,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import java.util.concurrent.TimeUnit
 import java.io.File
 import java.time.Instant
 import java.time.Duration
@@ -52,14 +56,38 @@ private val CommunityAccent = Color(0xFF36A7FF)
 private suspend fun uploadAndPublishStoryMedia(fileName: String, mime: String, bytes: ByteArray, type: String) {
     val token = NuxSocialManager.getAuthToken(forceRefresh = true)
         ?: throw Exception("Sesi login kedaluwarsa.")
-    val uploaded = AuthService.postMultipartApi(
-        "/api/social/stories/upload", fileName, mime, bytes, token
+    val ticketJson = AuthService.postApi(
+        "/api/social/stories/upload",
+        JSONObject().put("mimeType", mime).toString(),
+        token
     ).getOrElse { throw it }
-    val media = JSONObject(uploaded)
+    val ticket = JSONObject(ticketJson)
+    val uploadUrl = ticket.optString("uploadUrl")
+    val storagePath = ticket.optString("storagePath")
+    val maxBytes = ticket.optLong("maxBytes", 0L)
+    if (uploadUrl.isBlank() || storagePath.isBlank() || bytes.isEmpty() || bytes.size.toLong() > maxBytes) {
+        throw Exception("Data upload Story tidak valid atau ukuran file melewati batas.")
+    }
+
+    withContext(Dispatchers.IO) {
+        val client = OkHttpClient.Builder()
+            .callTimeout(3, TimeUnit.MINUTES)
+            .build()
+        val request = Request.Builder()
+            .url(uploadUrl)
+            .header("Content-Type", mime)
+            .put(bytes.toRequestBody(mime.toMediaType()))
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw Exception("Upload Firebase Storage gagal (HTTP ${response.code}).")
+            }
+        }
+    }
+
     val payload = JSONObject().apply {
         put("type", type)
-        put("mediaUrl", media.optString("mediaUrl"))
-        put("storagePath", media.optString("storagePath"))
+        put("storagePath", storagePath)
     }
     AuthService.postApi("/api/social/stories", payload.toString(), token).getOrElse { throw it }
 }
@@ -127,7 +155,13 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                             val count = input.read(buffer)
                             if (count < 0) break
                             total += count
-                            if (total > 50 * 1024 * 1024) throw Exception("Ukuran file melebihi batas video 50 MB.")
+                            val limit = when {
+                                mime.startsWith("image/") -> 10 * 1024 * 1024
+                                mime.startsWith("video/") -> 50 * 1024 * 1024
+                                mime.startsWith("audio/") -> 15 * 1024 * 1024
+                                else -> 0
+                            }
+                            if (total > limit) throw Exception("Ukuran media melewati batas: foto 10 MB, video 50 MB, audio 15 MB.")
                             output.write(buffer, 0, count)
                         }
                         output.toByteArray()
