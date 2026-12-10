@@ -1,4 +1,5 @@
 import { getMessaging } from 'firebase-admin/messaging';
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 
 export async function sendUserNotification(uid: string, title: string, body: string, data: Record<string, string> = {}) {
@@ -25,7 +26,7 @@ export async function sendUserNotification(uid: string, title: string, body: str
 export async function sendBroadcastNotification(title: string, body: string, data: Record<string, string> = {}) {
   const { app, db } = firebaseAdminFirestore();
   const snap = await db.collectionGroup('tokens').get();
-  const refs = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+  const refs = new Map<string, QueryDocumentSnapshot>();
   for (const doc of snap.docs) {
     const token = String(doc.get('token') || '');
     if (token) refs.set(token, doc);
