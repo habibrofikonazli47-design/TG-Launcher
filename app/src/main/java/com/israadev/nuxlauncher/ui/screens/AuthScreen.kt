@@ -75,6 +75,29 @@ fun AuthScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    val remoteConfig by RemoteLauncherConfig.config.collectAsState()
+    val registrationEnabled = RemoteLauncherConfig.isEnabled(remoteConfig, "general", "allowRegistration") &&
+        RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "registrationEnabled")
+
+    LaunchedEffect(Unit) { RemoteLauncherConfig.refresh() }
+    var mode by remember { mutableStateOf(AuthMode.LOGIN) }
+
+    // Form states
+    var email by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var licenseKey by remember { mutableStateOf("") }
+
+    // Activation pending user
+    var pendingUser by remember { mutableStateOf<AuthUser?>(null) }
+
+    // UI feedback
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var successMessage by remember { mutableStateOf("") }
+    var isPasswordVisible by remember { mutableStateOf(false) }
+
     val googleSignInClient = remember(context) {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()
@@ -123,28 +146,6 @@ fun AuthScreen(
         }
     }
 
-    val remoteConfig by RemoteLauncherConfig.config.collectAsState()
-    val registrationEnabled = RemoteLauncherConfig.isEnabled(remoteConfig, "general", "allowRegistration") &&
-        RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "registrationEnabled")
-
-    LaunchedEffect(Unit) { RemoteLauncherConfig.refresh() }
-    var mode by remember { mutableStateOf(AuthMode.LOGIN) }
-
-    // Form states
-    var email by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-    var licenseKey by remember { mutableStateOf("") }
-
-    // Activation pending user
-    var pendingUser by remember { mutableStateOf<AuthUser?>(null) }
-
-    // UI feedback
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
-    var successMessage by remember { mutableStateOf("") }
-    var isPasswordVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(registrationEnabled) {
         if (!registrationEnabled && mode == AuthMode.REGISTER) {
@@ -520,9 +521,6 @@ fun AuthScreen(
                                 )
                             }
                         }
-                    }
-
-
                         NuxButton(
                             onClick = {
                                 errorMessage = ""
@@ -548,6 +546,7 @@ fun AuthScreen(
                                 )
                             }
                         }
+                    }
 
                     // ==========================================
                     // 2. REGISTER
