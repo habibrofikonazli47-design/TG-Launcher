@@ -150,12 +150,67 @@ export async function DELETE(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error:'Unauthorized' },{ status:401 });
   try {
     const body = await req.json();
+    const { db } = firebaseAdminFirestore();
+
+    // Removing a complete redeem code is distinct from releasing one device.
+    // Revoke first so a concurrent redeem cannot activate it while cleanup runs.
+    if (body.action === 'delete_license') {
+      const licenseId = String(body.licenseId || '');
+      if (!/^[a-f0-9]{12,64}$/i.test(licenseId)) {
+        return NextResponse.json({ error:'ID kode redeem tidak valid.' },{ status:400 });
+      }
+
+      const licenseRef = db.collection('licenseKeys').doc(licenseId);
+      let ownerUid = '';
+      let wasUsed = false;
+      await db.runTransaction(async (tx) => {
+        const snapshot = await tx.get(licenseRef);
+        if (!snapshot.exists) throw new Error('LICENSE_NOT_FOUND');
+        const data = snapshot.data() || {};
+        ownerUid = String(data.userId || '');
+        wasUsed = Boolean(ownerUid) || Number(data.usedCount || 0) > 0;
+        tx.set(licenseRef,{ status:'revoked',updatedAt:FieldValue.serverTimestamp(),deletionPending:true },{ merge:true });
+
+        if (ownerUid) {
+          const profileRef = db.collection('users').doc(ownerUid);
+          const profile = await tx.get(profileRef);
+          if (profile.exists && String(profile.get('licenseId') || '') === licenseId) {
+            tx.set(profileRef,{
+              plan:'free',
+              licenseId:FieldValue.delete(),
+              licenseSource:FieldValue.delete(),
+              expiresAt:FieldValue.delete(),
+              updatedAt:FieldValue.serverTimestamp(),
+            },{ merge:true });
+          }
+        }
+        tx.set(db.collection('adminAuditLogs').doc(),{
+          actor:'admin',action:'license.delete',detail:{ id:licenseId,ownerUid:ownerUid||null,wasUsed },
+          eventAt:FieldValue.serverTimestamp(),source:'firestore-primary',schemaVersion:1,
+        });
+      });
+
+      const deviceSnapshot = await db.collection('licenseDevices').where('licenseId','==',licenseId).get();
+      const batch = db.batch();
+      batch.delete(licenseRef);
+      batch.delete(db.collection('licenses').doc(licenseId));
+      deviceSnapshot.docs.forEach((doc) => batch.delete(doc.ref));
+      await batch.commit();
+
+      return NextResponse.json({
+        success:true,
+        message:wasUsed
+          ? 'Kode dihapus. Premium dari kode ini dicabut jika akun masih terhubung; riwayat audit tetap tersimpan.'
+          : 'Kode redeem berhasil dihapus.',
+      });
+    }
+
+    // Existing device-release behavior remains unchanged.
     const licenseId = String(body.licenseId || '');
     const deviceId = String(body.deviceId || '');
     if (!/^[a-f0-9]{12,64}$/i.test(licenseId) || !/^[a-f0-9]{64}$/i.test(deviceId)) {
       return NextResponse.json({ error:'Lisensi dan perangkat wajib dipilih.' },{ status:400 });
     }
-    const { db } = firebaseAdminFirestore();
     const ref = db.collection('licenseDevices').doc(deviceDocId(licenseId,deviceId));
     const snapshot = await ref.get();
     if (!snapshot.exists) return NextResponse.json({ error:'Perangkat tidak ditemukan.' },{ status:404 });
@@ -164,7 +219,9 @@ export async function DELETE(req: NextRequest) {
     await appendAdminAuditLog('admin','license.device.release',{ licenseId,deviceName });
     return NextResponse.json({ success:true,message:'Perangkat berhasil dilepas dari lisensi.' });
   } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'LICENSE_NOT_FOUND') return NextResponse.json({ error:'Kode redeem tidak ditemukan.' },{ status:404 });
     console.error('[admin/license-keys/firestore-delete]',error);
-    return NextResponse.json({ error:'Perangkat gagal dilepas dari lisensi.' },{ status:503 });
+    return NextResponse.json({ error:'Penghapusan gagal. Kode mungkin sudah dinonaktifkan; periksa daftar lisensi sebelum mencoba lagi.' },{ status:503 });
   }
 }
