@@ -190,6 +190,39 @@ object AuthService {
         Result.failure(lastError ?: Exception("Failed to reach authentication server"))
     }
 
+    suspend fun postMultipartApi(
+        endpoint: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+        bearerToken: String? = null
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (bytes.isEmpty()) return@withContext Result.failure(Exception("File kosong."))
+        var lastError: Exception? = null
+        for (base in CANDIDATE_BASES) {
+            try {
+                val fileBody = bytes.toRequestBody(mimeType.toMediaType())
+                val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
+                    .addFormDataPart("file", fileName, fileBody).build()
+                val builder = Request.Builder().url("$base$endpoint").post(multipart)
+                if (!bearerToken.isNullOrBlank()) builder.addHeader("Authorization", "Bearer $bearerToken")
+                NuxConfig.applyAuthHeaders(builder, includeBearerIfEmpty = bearerToken.isNullOrBlank())
+                val response = client.newCall(builder.build()).execute()
+                val responseBody = response.body.string()
+                response.close()
+                if (response.isSuccessful) return@withContext Result.success(responseBody)
+                val errorMessage = try {
+                    gson.fromJson(responseBody, JsonObject::class.java)?.get("error")?.asStringOrNull()
+                } catch (_: Exception) { null }
+                lastError = Exception(errorMessage ?: "Upload gagal (HTTP " + response.code + ").")
+                if (response.code !in listOf(502, 503, 504, 520, 521, 522, 524, 530)) break
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        Result.failure(lastError ?: Exception("Tidak dapat mengunggah media Story."))
+    }
+
     /**
      * Panggilan synchronous / blocking cepat (dengan timeout pendek) untuk memastikan
      * presence status (seperti offline / online) sempat terkirim sebelum process di-kill.
