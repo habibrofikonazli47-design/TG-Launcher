@@ -35,6 +35,7 @@ export function firebaseAdminFirestore(): { app: App; db: Firestore } {
         {
           credential: cert(serviceAccount as Parameters<typeof cert>[0]),
           projectId,
+          storageBucket: process.env.FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`,
         },
         'tg-launcher-firestore',
       );
