@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   try {
     const { db, app } = firebaseAdminFirestore();
     const now = Timestamp.now();
-    const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || String(app.options.storageBucket || '');
     // Opportunistic cleanup makes expired Stories disappear and their media get removed
     // as soon as the next authenticated feed request arrives, even on Hobby cron limits.
     const expired = await db.collection('socialStories').where('expiresAt', '<=', now).limit(100).get();
