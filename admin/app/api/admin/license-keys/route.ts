@@ -169,20 +169,19 @@ export async function DELETE(req: NextRequest) {
         const data = snapshot.data() || {};
         ownerUid = String(data.userId || '');
         wasUsed = Boolean(ownerUid) || Number(data.usedCount || 0) > 0;
-        tx.set(licenseRef,{ status:'revoked',updatedAt:FieldValue.serverTimestamp(),deletionPending:true },{ merge:true });
+        const profileRef = ownerUid ? db.collection('users').doc(ownerUid) : null;
+        const profile = profileRef ? await tx.get(profileRef) : null;
 
-        if (ownerUid) {
-          const profileRef = db.collection('users').doc(ownerUid);
-          const profile = await tx.get(profileRef);
-          if (profile.exists && String(profile.get('licenseId') || '') === licenseId) {
-            tx.set(profileRef,{
-              plan:'free',
-              licenseId:FieldValue.delete(),
-              licenseSource:FieldValue.delete(),
-              expiresAt:FieldValue.delete(),
-              updatedAt:FieldValue.serverTimestamp(),
-            },{ merge:true });
-          }
+        // Firestore transactions require every read to finish before the first write.
+        tx.set(licenseRef,{ status:'revoked',updatedAt:FieldValue.serverTimestamp(),deletionPending:true },{ merge:true });
+        if (profileRef && profile?.exists && String(profile.get('licenseId') || '') === licenseId) {
+          tx.set(profileRef,{
+            plan:'free',
+            licenseId:FieldValue.delete(),
+            licenseSource:FieldValue.delete(),
+            expiresAt:FieldValue.delete(),
+            updatedAt:FieldValue.serverTimestamp(),
+          },{ merge:true });
         }
         tx.set(db.collection('adminAuditLogs').doc(),{
           actor:'admin',action:'license.delete',detail:{ id:licenseId,ownerUid:ownerUid||null,wasUsed },
