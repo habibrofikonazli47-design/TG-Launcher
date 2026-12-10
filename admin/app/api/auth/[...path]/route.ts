@@ -222,7 +222,7 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         success:true,
         verificationRequired:true,
         email,
-        message:'Akun berhasil dibuat. Buka tautan verifikasi yang dikirim Firebase ke email kamu sebelum login.',
+        message:'📢akun kamu berhasil di buat. buka tautan verivikasi yang di kirim melalui email yang sudah terdaftar agar menjaga sistem dari serangan bot jahat📢',
       });
     }
 
