@@ -446,3 +446,20 @@ tbody tr:hover td{background:rgba(22,48,77,.82)}
   .danger-button{margin:6px 0 0}
   td{padding:10px 8px}
 }
+
+
+/* TG Admin — align the control center with the public TG product site */
+:root{--tg-blue:#48a7ff;--tg-cyan:#63e4e7;--tg-violet:#9c8cff}
+html,body{background:#050b16!important}
+.shell{background:radial-gradient(ellipse at 65% -10%,#12335a55,transparent 45%),#050b16!important}
+.shell aside{background:linear-gradient(180deg,#08172a,#050d1b)!important;border-right:1px solid #24456866!important}
+.content>header{background:linear-gradient(110deg,#10243c,#0a172a)!important;border:1px solid #31577c66!important}
+.card,.panel,.stat,.db-panel,.overview-chart,.overview-db,.quick-panel,.activity-panel{background:linear-gradient(145deg,#102039,#091526)!important;border:1px solid #31577c66!important;box-shadow:0 18px 48px #0007,inset 0 1px #ffffff0a!important}
+button,.shell aside .nav{transition:transform .18s,border-color .18s,box-shadow .18s,background .18s!important}
+button:hover{transform:translateY(-1px)}
+.primary{background:linear-gradient(110deg,#3d91f4,#63c6e9)!important;color:#061324!important;border-color:#7acaff!important}
+input,select,textarea{background:#071426!important;border:1px solid #31577c88!important}
+input:focus,select:focus,textarea:focus{border-color:#64c7ff!important;box-shadow:0 0 0 3px #48a7ff20!important;outline:0}
+table td{background:#09182a!important}
+table tbody tr:hover td{background:#102844!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
