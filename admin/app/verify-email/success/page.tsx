@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import "./verify-email.css";
 
 export default function VerifyEmailSuccessPage() {
   const [ready, setReady] = useState(false);
