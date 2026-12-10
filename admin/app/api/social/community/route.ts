@@ -31,7 +31,9 @@ export async function GET(req: NextRequest) {
     }));
     const account = await db.collection('users').doc(user.uid).get();
     const u = account.data() || {};
-    return json({ success: true, canReply: u.plan === 'premium' && u.status === 'active', posts });
+    const expiry = u.expiresAt?.toDate ? u.expiresAt.toDate() : u.expiresAt ? new Date(u.expiresAt) : null;
+    const canReply = u.plan === 'premium' && u.status === 'active' && (!expiry || expiry.getTime() > Date.now());
+    return json({ success: true, canReply, posts });
   } catch (error) {
     console.error('[social-community-get]', error);
     return json({ error: 'Komunitas sementara tidak tersedia.' }, 503);
@@ -50,7 +52,8 @@ export async function POST(req: NextRequest) {
     const { db } = firebaseAdminFirestore();
     const account = await db.collection('users').doc(user.uid).get();
     const u = account.data() || {};
-    if (u.plan !== 'premium' || u.status !== 'active') return json({ error: 'Hanya pengguna Premium yang dapat membalas pesan grup publik.' }, 403);
+    const expiry = u.expiresAt?.toDate ? u.expiresAt.toDate() : u.expiresAt ? new Date(u.expiresAt) : null;
+    if (u.plan !== 'premium' || u.status !== 'active' || (expiry && expiry.getTime() <= Date.now())) return json({ error: 'Hanya pengguna Premium aktif yang dapat membalas pesan grup publik.' }, 403);
     const post = db.collection('communityPosts').doc(postId);
     if (!(await post.get()).exists) return json({ error: 'Pesan komunitas tidak ditemukan.' }, 404);
     const replyId = randomUUID();
