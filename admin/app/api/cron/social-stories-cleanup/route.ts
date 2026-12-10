@@ -15,8 +15,13 @@ export async function GET(req: NextRequest) {
     const expired = await db.collection('socialStories').where('expiresAt', '<=', Timestamp.now()).limit(300).get();
     const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
     let mediaDeleted = 0;
+    let storiesDeleted = 0;
     for (const doc of expired.docs) {
       const path = String(doc.get('storagePath') || '');
+      if (path && !bucketName) {
+        console.error('[story-media-cleanup] FIREBASE_STORAGE_BUCKET is missing; keeping expired story for retry.');
+        continue;
+      }
       if (path && path.startsWith(`stories/${String(doc.get('uid') || '')}/`) && bucketName) {
         try {
           await getStorage(app).bucket(bucketName).file(path).delete({ ignoreNotFound: true });
@@ -27,8 +32,9 @@ export async function GET(req: NextRequest) {
         }
       }
       await doc.ref.delete();
+      storiesDeleted++;
     }
-    return NextResponse.json({ success: true, expiredFound: expired.size, storiesDeleted: expired.size, mediaDeleted });
+    return NextResponse.json({ success: true, expiredFound: expired.size, storiesDeleted, mediaDeleted });
   } catch (error) {
     console.error('[social-stories-cleanup]', error);
     return NextResponse.json({ error: 'Pembersihan Story gagal.' }, { status: 503 });
