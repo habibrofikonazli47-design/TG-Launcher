@@ -29,10 +29,10 @@ export async function POST(req: NextRequest) {
   if (!maxBytes || file.size <= 0 || file.size > maxBytes) {
     return NextResponse.json({ error: 'Format atau ukuran media tidak didukung. Foto maks. 10 MB, video 50 MB, audio 15 MB.' }, { status: 400 });
   }
-  const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
-  if (!bucketName) return NextResponse.json({ error: 'FIREBASE_STORAGE_BUCKET belum dikonfigurasi.' }, { status: 503 });
   try {
     const { app } = firebaseAdminFirestore();
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || String(app.options.storageBucket || '');
+    if (!bucketName) return NextResponse.json({ error: 'Firebase Storage bucket belum dikonfigurasi.' }, { status: 503 });
     const bucket = getStorage(app).bucket(bucketName);
     const extension = mime.split('/')[1].replace('jpeg', 'jpg').replace('mpeg', 'mp3');
     const path = `stories/${user.uid}/${randomUUID()}.${extension}`;
