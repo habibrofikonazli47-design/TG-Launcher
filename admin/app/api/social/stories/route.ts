@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       if (storagePath && bucketName && storagePath.startsWith(`stories/${uid}/`)) {
         try {
           [mediaUrl] = await getStorage(app).bucket(bucketName).file(storagePath).getSignedUrl({
-            action: 'read', expires: Date.now() + 60 * 60 * 1000,
+            action: 'read', expires: d.expiresAt.toDate().getTime(),
           });
         } catch (error) {
           console.warn('[social-story-read-url]', doc.id, error);
