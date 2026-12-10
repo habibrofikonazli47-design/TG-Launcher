@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const FIREBASE_WEB_API_KEY = 'AIzaSyCU1iMsYt08mvp79Ix9Dyoww_nT_gn8doU';
 const IDENTITY = 'https://identitytoolkit.googleapis.com/v1';
 const SECURE_TOKEN = 'https://securetoken.googleapis.com/v1/token';
+const PUBLIC_WEBSITE_URL = 'https://tg-launcher-website.vercel.app';
 
 async function firebasePost(
   endpoint: string,
@@ -210,7 +211,7 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         });
         pendingRecordCreated = true;
         await firebasePost('accounts:update',{ idToken:auth.idToken,displayName,returnSecureToken:true });
-        const continueUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://tg-launcher-admin-sigma.vercel.app';
+        const continueUrl = PUBLIC_WEBSITE_URL;
         await firebasePost('accounts:sendOobCode',{
           requestType:'VERIFY_EMAIL',
           idToken:auth.idToken,
