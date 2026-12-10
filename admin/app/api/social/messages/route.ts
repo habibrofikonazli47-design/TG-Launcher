@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     });
     await batch.commit();
     try {
-      await sendUserNotification(target, `Pesan dari ${String(user.username || 'TG Player').slice(0, 32)}`, message || 'Mengirim lampiran', { type: 'chat', conversationId });
+      await sendUserNotification(target, `Pesan dari ${String(user.username || 'TG Player').slice(0, 32)}`, 'Anda menerima pesan baru di TG Launcher.', { type: 'chat', conversationId });
     } catch (pushError) {
       console.warn('[tg-social-message-push]', pushError);
     }
