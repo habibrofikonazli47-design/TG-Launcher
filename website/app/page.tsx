@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 
-const defaultDownloadUrl = 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/download/tg-launcher-preview-pr30-run347/TG-Launcher-v1.1.7-tg427.apk';
+const defaultDownloadUrl = 'https://github.com/habibrofikonazli47-design/TG-Launcher/releases/download/tg-launcher-1.1.7-tg435/TG-Launcher-v1.1.7-tg435.apk';
 
 export default function Home() {
   const [downloadUrl, setDownloadUrl] = useState(defaultDownloadUrl);
