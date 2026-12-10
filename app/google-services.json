@@ -12,7 +12,20 @@
           "package_name": "com.tg.launcher"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "360971453401-5325vr9fg7eg65vcf36dlddg1alcfapv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tg.launcher",
+            "certificate_hash": "3bbbf8a033ec2bac7843d9f3c8edc43d4e665f58"
+          }
+        },
+        {
+          "client_id": "360971453401-rimegd0d7v9h83lg1q1qiv1500je59qt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCU1iMsYt08mvp79Ix9Dyoww_nT_gn8doU"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "360971453401-rimegd0d7v9h83lg1q1qiv1500je59qt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
