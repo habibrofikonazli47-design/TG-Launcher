@@ -463,3 +463,35 @@ input:focus,select:focus,textarea:focus{border-color:#64c7ff!important;box-shado
 table td{background:#09182a!important}
 table tbody tr:hover td{background:#102844!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+
+
+/* TG Launcher Control Center — refreshed blue/cyan visual identity */
+:root{--tg-accent:#63d8ff;--tg-blue:#4b91ff;--tg-panel:#101c2d;--tg-line:#29415c}
+body{background:radial-gradient(ellipse at 70% -18%,#153d69 0,transparent 42%),radial-gradient(ellipse at 0 70%,#102d42 0,transparent 36%),#070d18;color:#eaf3ff}
+.shell aside{background:linear-gradient(180deg,rgba(13,27,45,.98),rgba(7,13,24,.99));border-right:1px solid #29415c;box-shadow:16px 0 48px #0005}
+.shell aside .brand{color:#d8f3ff;text-shadow:0 0 28px #43baff55}
+.shell aside .brand b{display:inline-grid;place-items:center;width:39px;height:39px;border-radius:12px;background:linear-gradient(145deg,#67dfff,#367cff);color:#061321;box-shadow:0 8px 25px #238dff55;margin-right:9px}
+.shell aside .brand span{color:#d8eaff}
+.shell aside .nav-group-title,.nav-caption{color:#6f8ba9}
+.shell aside .nav{color:#a9bdd4}
+.shell aside .nav:hover{background:#142c46;color:#e8f6ff;border-color:#294d70;box-shadow:0 8px 24px #147dce1c}
+.shell aside .nav.active{background:linear-gradient(100deg,#123c61,#142b47 72%,#192b42);border-color:#3479b8;color:#8cddff;box-shadow:inset 3px 0 #54caff,0 8px 25px #168cff20}
+.nav-icon{background:#ffffff0a;color:#a4c5e5}
+.nav.active .nav-icon{background:#174d78;color:#9ce6ff}
+.nav-indicator{background:#65ddff;box-shadow:0 0 14px #65ddff}
+.content>header{border-color:#2b4664;background:linear-gradient(110deg,#11243aee,#101b2cee);box-shadow:0 16px 44px #0003}
+.content>header:before{background:#2a9fff;opacity:.19}
+.status{border-color:#27618a;background:#102b42;color:#9ce6ff}
+.status i{background:#63d8ff;box-shadow:0 0 12px #63d8ff}
+.card,.panel{border-color:#2a405b;background:linear-gradient(145deg,#14243a,#0d1727);box-shadow:0 18px 55px #0003}
+.stat,.overview-kpi,.plan-card{border-color:#2a405b}
+.stat:hover,.plan-card:hover{border-color:#398bc7;box-shadow:0 18px 45px #0005,0 0 0 1px #35aaff20}
+.stat b,.overview-kpi b{background:linear-gradient(100deg,#f1f9ff,#78d9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+button.primary,.primary{background:linear-gradient(110deg,#5bdcff,#4b91ff);border-color:#68dfff;color:#061426;box-shadow:0 8px 24px #268fff30}
+button.primary:hover,.primary:hover{border-color:#a2efff;box-shadow:0 12px 30px #268fff45}
+input:focus,select:focus,textarea:focus{border-color:#5acfff;box-shadow:0 0 0 3px #45baff20}
+table th{color:#91b7d9}
+td,th{border-bottom-color:#263d58}
+.setting-row{background:#0d1a2b;border-color:#29415c}
+.notice{color:#b7f1ff;background:#102f48;border:1px solid #28618a}
+@media(max-width:980px){.shell aside{background:#0b1728f5;border-bottom-color:#29415c}}
