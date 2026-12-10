@@ -28,9 +28,14 @@ export async function POST(req: NextRequest) {
       schemaVersion: 1,
     });
     await appendAdminAuditLog('admin', 'community.publish', { postId: id });
-    try { await sendBroadcastNotification('TG Launcher Community', message, { type: 'community', postId: id, screen: 'friends' }); }
-    catch (pushError) { console.warn('[admin-community-push]', pushError); }
-    return json({ success: true, postId: id }, 201);
+    let notification: { sent: number; failed: number; error?: string } = { sent: 0, failed: 0 };
+    try {
+      notification = await sendBroadcastNotification('TG Launcher Community', message, { type: 'community', postId: id, screen: 'community' });
+    } catch (pushError) {
+      console.warn('[admin-community-push]', pushError);
+      notification.error = 'Pesan tersimpan, tetapi push notification gagal dikirim.';
+    }
+    return json({ success: true, postId: id, notification }, 201);
   } catch (error) {
     console.error('[admin-community-publish]', error);
     return json({ error: 'Pengumuman gagal dipublikasikan.' }, 503);
