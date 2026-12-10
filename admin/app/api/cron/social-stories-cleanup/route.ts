@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   try {
     const { app, db } = firebaseAdminFirestore();
     const expired = await db.collection('socialStories').where('expiresAt', '<=', Timestamp.now()).limit(300).get();
-    const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || String(app.options.storageBucket || '');
     let mediaDeleted = 0;
     let storiesDeleted = 0;
     for (const doc of expired.docs) {
