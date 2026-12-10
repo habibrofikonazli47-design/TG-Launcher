@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { appendAdminAuditLog } from '@/lib/firestore-repository';
 import { getCookieName, verifySession } from '@/lib/server';
+import { sendBroadcastNotification } from '@/lib/fcm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest) {
       schemaVersion: 1,
     });
     await appendAdminAuditLog('admin', 'community.publish', { postId: id });
+    try { await sendBroadcastNotification('TG Launcher Community', message, { type: 'community', postId: id, screen: 'friends' }); }
+    catch (pushError) { console.warn('[admin-community-push]', pushError); }
     return json({ success: true, postId: id }, 201);
   } catch (error) {
     console.error('[admin-community-publish]', error);
