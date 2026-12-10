@@ -5,7 +5,8 @@ import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 export async function sendUserNotification(uid: string, title: string, body: string, data: Record<string, string> = {}) {
   const { app, db } = firebaseAdminFirestore();
   const snap = await db.collection('socialDeviceTokens').doc(uid).collection('tokens').get();
-  const tokens = snap.docs.map((doc) => String(doc.get('token') || '')).filter(Boolean);
+  const tokenDocs = snap.docs.map((doc) => ({ doc, token: String(doc.get('token') || '') })).filter((item) => Boolean(item.token));
+  const tokens = tokenDocs.map((item) => item.token);
   if (!tokens.length) return { sent: 0, failed: 0 };
   const response = await getMessaging(app).sendEachForMulticast({
     tokens,
@@ -16,7 +17,7 @@ export async function sendUserNotification(uid: string, title: string, body: str
   const batch = db.batch();
   response.responses.forEach((result, index) => {
     if (!result.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(String(result.error?.code || ''))) {
-      batch.delete(snap.docs[index].ref);
+      batch.delete(tokenDocs[index].doc.ref);
     }
   });
   await batch.commit();
