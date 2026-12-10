@@ -113,6 +113,14 @@ jobs:
             echo "Persistent signing secrets are not configured; this build will remain a CI artifact and will NOT be published as an APK update."
           fi
 
+      - name: Require persistent signing for main-branch releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [[ "$TG_SIGNING_READY" != "true" ]]; then
+            echo "Persistent TG Launcher signing key is missing. Refusing to publish or label this as a release." >&2
+            exit 1
+          fi
+
       - name: Build debug and release APKs together
         run: |
           chmod +x ./gradlew
