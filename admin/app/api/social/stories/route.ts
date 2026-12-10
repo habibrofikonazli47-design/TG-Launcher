@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     return json({ error: 'Lokasi media tidak valid.' }, 400);
   }
 
-  let uploadedObject: ReturnType<ReturnType<typeof getStorage>['bucket']>['file'] extends (...args: any[]) => infer R ? R | null : null = null;
+  let uploadedObject: any = null;
   try {
     const { db, app } = firebaseAdminFirestore();
     if (type !== 'text') {
