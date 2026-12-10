@@ -351,3 +351,98 @@ html,body{background:#030914!important;color:#edf5ff!important}
  .quick-actions button{min-height:91px}
  .content>header{margin-bottom:12px!important}
 }
+
+
+/* TG Admin 2026 visual refresh — premium glass, sharper hierarchy, responsive controls */
+:root{
+  --tg-accent:#48c7ff;
+  --tg-accent-2:#8b7bff;
+  --tg-surface:rgba(15,27,45,.82);
+  --tg-border:rgba(91,151,211,.2);
+  --tg-glow:rgba(45,165,255,.18);
+}
+html,body{background:#060a13}
+.shell{background:
+  radial-gradient(ellipse at 78% 0%,rgba(35,126,224,.18),transparent 34%),
+  radial-gradient(ellipse at 8% 48%,rgba(82,70,190,.09),transparent 35%),
+  #060a13}
+.shell aside{
+  background:linear-gradient(180deg,rgba(11,21,37,.97),rgba(7,13,24,.98));
+  border-right:1px solid rgba(87,151,218,.2);
+  box-shadow:18px 0 55px rgba(0,0,0,.24);
+  backdrop-filter:blur(22px)
+}
+.brand-lockup b{
+  display:inline-grid;place-items:center;width:42px;height:42px;margin-right:10px;
+  border:1px solid rgba(86,195,255,.45);border-radius:13px;
+  color:#b8eaff;background:linear-gradient(145deg,#174c7b,#15264a);
+  box-shadow:0 0 26px rgba(55,167,255,.2);font-size:22px
+}
+.brand-lockup span{letter-spacing:2.5px}
+.nav-group{margin:7px 0 13px}
+.shell aside .nav{border-radius:12px}
+.shell aside .nav.active{
+  background:linear-gradient(105deg,rgba(25,91,151,.42),rgba(39,48,98,.3));
+  border-color:rgba(84,178,255,.3);
+  color:#b9e6ff;box-shadow:inset 3px 0 #54c6ff,0 8px 25px rgba(17,125,224,.1)
+}
+.nav.active .nav-icon{background:rgba(48,139,216,.24);color:#9cddff}
+.nav-indicator,.status i{background:#5bcaff;box-shadow:0 0 13px #5bcaff}
+.content>header{
+  border-radius:20px;border-color:rgba(83,151,218,.25);
+  background:linear-gradient(115deg,rgba(17,34,57,.94),rgba(12,21,39,.9));
+  box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)
+}
+.content>header:before{background:#328fff;opacity:.16}
+.content h1{letter-spacing:-.8px}
+.card,.panel,.stat{
+  border-color:rgba(82,143,203,.2);
+  background:linear-gradient(145deg,rgba(17,31,51,.94),rgba(10,18,32,.96));
+  box-shadow:0 15px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025)
+}
+.panel{border-radius:18px}
+.stat{border-radius:16px}
+.stat span{color:#9eb3cc}
+.stat b{background:linear-gradient(100deg,#f4fbff,#69caff);-webkit-background-clip:text;background-clip:text}
+button{border-color:rgba(105,151,198,.28);background:linear-gradient(145deg,#172840,#111d31);border-radius:11px}
+button:hover{border-color:#59caff;box-shadow:0 9px 26px rgba(27,145,237,.18)}
+.primary{background:linear-gradient(110deg,#1477d2,#35b9ef);border-color:#55c7ff;color:#031322}
+.primary:hover{background:linear-gradient(110deg,#238de8,#61d0f7)}
+.danger-button{
+  margin-left:7px;border-color:rgba(255,105,126,.35);
+  background:linear-gradient(135deg,rgba(104,30,51,.75),rgba(61,22,39,.85));
+  color:#ffb5c0;font-weight:750
+}
+.danger-button:hover{border-color:#ff8295;background:linear-gradient(135deg,#7c2942,#4c1d31);box-shadow:0 8px 22px rgba(255,75,111,.15)}
+input,select,textarea{
+  background:rgba(7,15,28,.82);border-color:rgba(103,149,196,.25);border-radius:11px
+}
+table{border-collapse:separate;border-spacing:0 7px;margin-top:14px}
+th{color:#8faac7;font-size:10px;text-transform:uppercase;letter-spacing:1px;border:0;padding:10px}
+td{background:rgba(9,19,34,.72);border-top:1px solid rgba(86,135,185,.13);border-bottom:1px solid rgba(86,135,185,.13);padding:13px 9px}
+td:first-child{border-left:1px solid rgba(86,135,185,.13);border-radius:11px 0 0 11px}
+td:last-child{border-right:1px solid rgba(86,135,185,.13);border-radius:0 11px 11px 0}
+tbody tr:hover td{background:rgba(22,48,77,.82)}
+.eyebrow{color:#67caff}
+.status{border-color:rgba(70,173,237,.28);background:rgba(15,47,75,.65);color:#a9e2ff}
+.login-wrap{
+  background:radial-gradient(ellipse at 50% 15%,rgba(34,130,220,.2),transparent 42%),#060a13
+}
+.login.card{
+  border-color:rgba(89,168,230,.28);
+  background:linear-gradient(145deg,rgba(18,36,60,.97),rgba(9,17,31,.98));
+  box-shadow:0 28px 90px rgba(0,0,0,.5),0 0 55px rgba(32,138,226,.08)
+}
+.notice{border:1px solid rgba(67,203,160,.24);background:rgba(12,65,57,.6);border-radius:12px}
+.error{border:1px solid rgba(255,112,133,.25);border-radius:12px}
+@media(max-width:980px){
+  .shell aside{background:rgba(8,17,30,.94);border-bottom:1px solid rgba(87,151,218,.2)}
+  .shell aside .nav.active{box-shadow:inset 0 -3px #54c6ff,0 7px 20px rgba(0,0,0,.3)}
+  .content>header{backdrop-filter:blur(18px)}
+}
+@media(max-width:600px){
+  .brand-lockup b{width:34px;height:34px;font-size:18px}
+  .brand-lockup span{font-size:17px}
+  .danger-button{margin:6px 0 0}
+  td{padding:10px 8px}
+}
