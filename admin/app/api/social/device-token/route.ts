@@ -16,9 +16,17 @@ export async function POST(req: NextRequest) {
   const id = createHash('sha256').update(token).digest('hex');
   try {
     const { db } = firebaseAdminFirestore();
-    await db.collection('socialDeviceTokens').doc(user.uid).collection('tokens').doc(id).set({
+    const target = db.collection('socialDeviceTokens').doc(user.uid).collection('tokens').doc(id);
+    const existing = await db.collectionGroup('tokens').where('token', '==', token).get();
+    const batch = db.batch();
+    existing.docs.forEach((doc) => {
+      const ownerUid = doc.ref.parent.parent?.id || '';
+      if (ownerUid !== user.uid) batch.delete(doc.ref);
+    });
+    batch.set(target, {
       token, platform: 'android', updatedAt: FieldValue.serverTimestamp(), schemaVersion: 1,
     }, { merge: true });
+    await batch.commit();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[social-device-token]', error);
