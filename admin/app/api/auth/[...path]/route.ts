@@ -27,6 +27,8 @@ async function firebasePost(endpoint: string, body: Record<string, unknown>) {
       USER_DISABLED:'Akun dinonaktifkan.',
       WEAK_PASSWORD:'Password terlalu lemah.',
       TOO_MANY_ATTEMPTS_TRY_LATER:'Terlalu banyak percobaan. Coba lagi nanti.',
+      FEDERATED_USER_ID_ALREADY_LINKED:'Akun Google ini sudah terhubung ke akun lain.',
+      ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL:'Email sudah terdaftar dengan metode login lain. Masuk dengan email/password terlebih dahulu.',
     };
     throw new Error(messages[code] || code.replaceAll('_',' ').toLowerCase());
   }
@@ -173,6 +175,44 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
       const profile = await ensureProfile(String(auth.localId),String(auth.email).toLowerCase(),String(auth.displayName || auth.email.split('@')[0]));
       if (profile.status === 'blocked') return NextResponse.json({ error:'Akun ini diblokir oleh administrator.' },{ status:403 });
       return NextResponse.json(userResponse(profile,{ idToken:auth.idToken,refreshToken:auth.refreshToken,message:'Login berhasil.' }));
+    }
+
+
+    if (path === 'android/google-login') {
+      const googleIdToken = String(body.googleIdToken || '').trim();
+      if (!googleIdToken) return NextResponse.json({ error:'Google ID token diperlukan.' },{ status:400 });
+
+      const auth = await firebasePost('accounts:signInWithIdp',{
+        postBody:new URLSearchParams({ id_token:googleIdToken,providerId:'google.com' }).toString(),
+        requestUri:'http://localhost',
+        returnIdpCredential:true,
+        returnSecureToken:true,
+      });
+
+      if (!auth.localId || !auth.idToken || !auth.refreshToken || !auth.email) {
+        return NextResponse.json({ error:'Firebase tidak mengembalikan sesi Google yang lengkap.' },{ status:502 });
+      }
+
+      if (auth.isNewUser === true) {
+        const policies = await getAppSettings(['general','accounts']);
+        if (policies.general?.allowRegistration === false || policies.accounts?.registrationEnabled === false) {
+          await firebasePost('accounts:delete',{ idToken:auth.idToken }).catch(() => null);
+          return NextResponse.json({ error:'Pendaftaran akun baru sedang dinonaktifkan oleh administrator TG Launcher.' },{ status:403 });
+        }
+      }
+
+      const email = String(auth.email).trim().toLowerCase();
+      const profile = await ensureProfile(String(auth.localId),email,String(auth.displayName || email.split('@')[0]));
+      if (profile.status === 'blocked') return NextResponse.json({ error:'Akun ini diblokir oleh administrator.' },{ status:403 });
+
+      const { db } = firebaseAdminFirestore();
+      await db.collection('pendingEmailVerifications').doc(String(auth.localId)).delete().catch(() => null);
+
+      return NextResponse.json(userResponse(profile,{
+        idToken:auth.idToken,
+        refreshToken:auth.refreshToken,
+        message:'Login Google berhasil.',
+      }));
     }
 
     if (path === 'android/register') {
