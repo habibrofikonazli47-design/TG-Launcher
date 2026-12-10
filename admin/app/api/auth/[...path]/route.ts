@@ -11,9 +11,15 @@ const FIREBASE_WEB_API_KEY = 'AIzaSyCU1iMsYt08mvp79Ix9Dyoww_nT_gn8doU';
 const IDENTITY = 'https://identitytoolkit.googleapis.com/v1';
 const SECURE_TOKEN = 'https://securetoken.googleapis.com/v1/token';
 
-async function firebasePost(endpoint: string, body: Record<string, unknown>) {
+async function firebasePost(
+  endpoint: string,
+  body: Record<string, unknown>,
+  options: { locale?: string } = {},
+) {
+  const headers: Record<string,string> = { 'Content-Type':'application/json' };
+  if (options.locale) headers['X-Firebase-Locale'] = options.locale;
   const response = await fetch(`${IDENTITY}/${endpoint}?key=${FIREBASE_WEB_API_KEY}`,{
-    method:'POST',headers:{ 'Content-Type':'application/json' },
+    method:'POST',headers,
     body:JSON.stringify(body),cache:'no-store',
   });
   const data = await response.json().catch(() => ({}));
@@ -207,7 +213,7 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         await firebasePost('accounts:sendOobCode',{
           requestType:'VERIFY_EMAIL',
           idToken:auth.idToken,
-        });
+        },{ locale:'id' });
       } catch (error) {
         // Keep the pending marker if account deletion fails so login remains blocked.
         const accountDeleted = await firebasePost('accounts:delete',{ idToken:auth.idToken })
