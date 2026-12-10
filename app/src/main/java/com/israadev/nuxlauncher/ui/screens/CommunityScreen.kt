@@ -1,7 +1,11 @@
 package com.israadev.nuxlauncher.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +23,8 @@ import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,12 +41,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.time.Instant
 import java.time.Duration
 
 private val CommunityBg = Color(0xFF0A0D14)
 private val CommunityCard = Color(0xFF151B27)
 private val CommunityAccent = Color(0xFF36A7FF)
+
+
+private suspend fun uploadAndPublishStoryMedia(fileName: String, mime: String, bytes: ByteArray, type: String) {
+    val token = NuxSocialManager.getAuthToken(forceRefresh = true)
+        ?: throw Exception("Sesi login kedaluwarsa.")
+    val uploaded = AuthService.postMultipartApi(
+        "/api/social/stories/upload", fileName, mime, bytes, token
+    ).getOrElse { throw it }
+    val media = JSONObject(uploaded)
+    val payload = JSONObject().apply {
+        put("type", type)
+        put("mediaUrl", media.optString("mediaUrl"))
+        put("storagePath", media.optString("storagePath"))
+    }
+    AuthService.postApi("/api/social/stories", payload.toString(), token).getOrElse { throw it }
+}
 
 @Composable
 fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -53,6 +76,9 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     var storyText by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
+    var isRecording by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceFile by remember { mutableStateOf<File?>(null) }
 
     suspend fun reload() {
         loading = true
@@ -109,18 +135,7 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
                 val fileName = (uri.lastPathSegment ?: "story-media").substringAfterLast('/')
-                val token = NuxSocialManager.getAuthToken(forceRefresh = true)
-                    ?: throw Exception("Sesi login kedaluwarsa.")
-                val uploaded = AuthService.postMultipartApi(
-                    "/api/social/stories/upload", fileName, mime, bytes, token
-                ).getOrElse { throw it }
-                val media = JSONObject(uploaded)
-                val payload = JSONObject().apply {
-                    put("type", expected)
-                    put("mediaUrl", media.optString("mediaUrl"))
-                    put("storagePath", media.optString("storagePath"))
-                }
-                AuthService.postApi("/api/social/stories", payload.toString(), token).getOrElse { throw it }
+                uploadAndPublishStoryMedia(fileName, mime, bytes, expected)
                 storyText = ""
                 reload()
                 Toast.makeText(context, "Story berhasil diterbitkan dan akan hilang dalam 24 jam.", Toast.LENGTH_LONG).show()
@@ -133,6 +148,74 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(Unit) { reload() }
+
+    fun startVoiceRecording() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(context, "Izin mikrofon belum diberikan.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val output = File(context.cacheDir, "tg-story-voice-${System.currentTimeMillis()}.m4a")
+            val recorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setMaxDuration(60_000)
+            recorder.setMaxFileSize(15L * 1024L * 1024L)
+            recorder.setOutputFile(output.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceFile = output
+            voiceRecorder = recorder
+            isRecording = true
+        } catch (e: Exception) {
+            voiceRecorder?.release()
+            voiceRecorder = null
+            isRecording = false
+            Toast.makeText(context, e.message ?: "Perekaman suara gagal.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun stopAndPublishVoice() {
+        val recorder = voiceRecorder
+        val file = voiceFile
+        try {
+            recorder?.stop()
+        } catch (_: Exception) {
+            Toast.makeText(context, "Rekaman terlalu singkat atau gagal.", Toast.LENGTH_LONG).show()
+        } finally {
+            recorder?.release()
+            voiceRecorder = null
+            isRecording = false
+        }
+        if (file != null && file.exists() && file.length() > 0L) scope.launch {
+            publishing = true
+            try {
+                val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+                uploadAndPublishStoryMedia(file.name, "audio/mp4", bytes, "voice")
+                reload()
+                Toast.makeText(context, "Story suara berhasil diterbitkan.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, e.message ?: "Upload suara gagal.", Toast.LENGTH_LONG).show()
+            } finally {
+                publishing = false
+                file.delete()
+                voiceFile = null
+            }
+        } else {
+            file?.delete()
+            voiceFile = null
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try { voiceRecorder?.stop() } catch (_: Exception) {}
+            try { voiceRecorder?.release() } catch (_: Exception) {}
+            voiceRecorder = null
+            isRecording = false
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().background(CommunityBg).padding(12.dp)
@@ -244,6 +327,13 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                         OutlinedButton(enabled = !publishing, onClick = { mediaPicker.launch("audio/*") }) {
                             Icon(Icons.Outlined.Mic, null); Text("Suara")
                         }
+                    }
+                    OutlinedButton(
+                        enabled = !publishing,
+                        onClick = { if (isRecording) stopAndPublishVoice() else startVoiceRecording() }
+                    ) {
+                        Icon(Icons.Outlined.Mic, contentDescription = null)
+                        Text(if (isRecording) "Stop & unggah rekaman" else "Rekam suara (maks. 60 detik)")
                     }
                     if (publishing) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
