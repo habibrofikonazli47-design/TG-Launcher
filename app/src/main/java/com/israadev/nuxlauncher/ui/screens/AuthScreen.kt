@@ -1,8 +1,14 @@
 package com.israadev.nuxlauncher.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import com.israadev.nuxlauncher.core.network.NuxConfig
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import androidx.compose.animation.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +74,55 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+
+    val googleSignInClient = remember(context) {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestEmail()
+            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .build()
+        GoogleSignIn.getClient(context, options)
+    }
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
+                val googleIdToken = account.idToken
+                if (googleIdToken.isNullOrBlank()) {
+                    errorMessage = "Token Google tidak tersedia. Periksa konfigurasi OAuth Firebase."
+                } else {
+                    isLoading = true
+                    errorMessage = ""
+                    coroutineScope.launch {
+                        val res = AuthService.loginWithGoogle(googleIdToken)
+                        isLoading = false
+                        res.fold(
+                            onSuccess = { loginResult ->
+                                val syncedUser = AuthService.syncEntitlements(loginResult.user, context)
+                                AccountManager.saveAuthUser(context, syncedUser)
+                                if (AccountManager.accounts.value.isEmpty()) {
+                                    AccountManager.addAccount(context, AccountManager.createGuestAccount(loginResult.user.username))
+                                }
+                                onAuthSuccess()
+                            },
+                            onFailure = { err -> errorMessage = err.message ?: "Login Google gagal." }
+                        )
+                    }
+                }
+            } catch (error: ApiException) {
+                errorMessage = when (error.statusCode) {
+                    12501 -> "Login Google dibatalkan."
+                    10 -> "Konfigurasi SHA-1/SHA-256 atau OAuth Client ID belum cocok."
+                    else -> "Login Google gagal (kode ${error.statusCode})."
+                }
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Login Google gagal."
+            }
+        }
+    }
+
     val remoteConfig by RemoteLauncherConfig.config.collectAsState()
     val registrationEnabled = RemoteLauncherConfig.isEnabled(remoteConfig, "general", "allowRegistration") &&
         RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "registrationEnabled")
@@ -466,6 +521,33 @@ fun AuthScreen(
                             }
                         }
                     }
+
+
+                        NuxButton(
+                            onClick = {
+                                errorMessage = ""
+                                successMessage = ""
+                                try {
+                                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                                } catch (error: Exception) {
+                                    errorMessage = error.message ?: "Tidak dapat membuka Google Sign-In."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = Color(0xFF20242D),
+                            contentColor = Color.White,
+                            enabled = !isLoading
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = if (isLoading) "Memproses..." else "Lanjutkan dengan Google",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color.White
+                                )
+                            }
+                        }
 
                     // ==========================================
                     // 2. REGISTER
