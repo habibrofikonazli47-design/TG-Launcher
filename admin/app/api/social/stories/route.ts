@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { firebaseAdminFirestore } from '@/lib/firebase-admin';
 import { verifySocialIdentity } from '@/lib/social-auth';
 import { isSocialFeatureEnabled } from '@/lib/social-db';
@@ -19,15 +20,29 @@ export async function GET(req: NextRequest) {
     const { db } = firebaseAdminFirestore();
     const now = Timestamp.now();
     const snap = await db.collection('socialStories').where('expiresAt', '>', now).orderBy('expiresAt', 'asc').limit(200).get();
-    const stories = snap.docs.map((doc) => {
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+    const { app } = firebaseAdminFirestore();
+    const stories = await Promise.all(snap.docs.map(async (doc) => {
       const d = doc.data();
+      const uid = String(d.uid || '');
+      const storagePath = String(d.storagePath || '');
+      let mediaUrl = '';
+      if (storagePath && bucketName && storagePath.startsWith(`stories/${uid}/`)) {
+        try {
+          [mediaUrl] = await getStorage(app).bucket(bucketName).file(storagePath).getSignedUrl({
+            action: 'read', expires: Date.now() + 60 * 60 * 1000,
+          });
+        } catch (error) {
+          console.warn('[social-story-read-url]', doc.id, error);
+        }
+      }
       return {
-        id: doc.id, uid: String(d.uid || ''), username: String(d.username || 'TG Player'),
+        id: doc.id, uid, username: String(d.username || 'TG Player'),
         type: String(d.type || 'text'), text: String(d.text || ''),
-        mediaUrl: String(d.mediaUrl || ''), createdAt: d.createdAt?.toDate?.()?.toISOString() || null,
+        mediaUrl, createdAt: d.createdAt?.toDate?.()?.toISOString() || null,
         expiresAt: d.expiresAt?.toDate?.()?.toISOString() || null,
       };
-    });
+    }));
     return json({ success: true, stories });
   } catch (error) {
     console.error('[social-stories-get]', error);
