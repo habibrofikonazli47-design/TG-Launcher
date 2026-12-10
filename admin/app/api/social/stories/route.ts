@@ -17,11 +17,27 @@ export async function GET(req: NextRequest) {
   const user = await verifySocialIdentity(req);
   if (!user) return json({ error: 'Token TG tidak valid.' }, 401);
   try {
-    const { db } = firebaseAdminFirestore();
+    const { db, app } = firebaseAdminFirestore();
     const now = Timestamp.now();
-    const snap = await db.collection('socialStories').where('expiresAt', '>', now).orderBy('expiresAt', 'asc').limit(200).get();
     const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
-    const { app } = firebaseAdminFirestore();
+    // Opportunistic cleanup makes expired Stories disappear and their media get removed
+    // as soon as the next authenticated feed request arrives, even on Hobby cron limits.
+    const expired = await db.collection('socialStories').where('expiresAt', '<=', now).limit(100).get();
+    for (const oldStory of expired.docs) {
+      const path = String(oldStory.get('storagePath') || '');
+      if (path) {
+        const owner = String(oldStory.get('uid') || '');
+        if (!bucketName || !path.startsWith(`stories/${owner}/`)) continue;
+        try {
+          await getStorage(app).bucket(bucketName).file(path).delete({ ignoreNotFound: true });
+        } catch (cleanupError) {
+          console.warn('[social-story-opportunistic-cleanup]', oldStory.id, cleanupError);
+          continue;
+        }
+      }
+      await oldStory.ref.delete();
+    }
+    const snap = await db.collection('socialStories').where('expiresAt', '>', now).orderBy('expiresAt', 'asc').limit(200).get();
     const stories = await Promise.all(snap.docs.map(async (doc) => {
       const d = doc.data();
       const uid = String(d.uid || '');
