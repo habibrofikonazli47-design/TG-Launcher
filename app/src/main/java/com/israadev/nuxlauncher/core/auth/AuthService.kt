@@ -416,39 +416,6 @@ object AuthService {
 
 
     /**
-     * Login menggunakan Google ID token, lalu tukarkan di backend menjadi
-     * Firebase ID token + refresh token yang dipakai sesi TG Launcher.
-     */
-    suspend fun loginWithGoogle(googleIdToken: String): Result<LoginResult> {
-        require(googleIdToken.isNotBlank()) { "Google ID token tidak tersedia." }
-        val payload = JsonObject().apply { addProperty("googleIdToken", googleIdToken) }
-        return postApi("/api/auth/android/google-login", payload.toString()).mapCatching { json ->
-            val obj = gson.fromJson(json, JsonObject::class.java)
-            val userObj = if (obj.has("user") && obj.get("user")?.isJsonObject == true) obj.getAsJsonObject("user") else null
-            val user = AuthUser(
-                uid = userObj?.get("uid").asStringOrNull() ?: "",
-                email = userObj?.get("email").asStringOrNull() ?: "",
-                username = userObj?.get("username").asStringOrNull() ?: "TG Player",
-                photoURL = userObj?.get("photoURL").asStringOrNull() ?: "",
-                platform = "android",
-                isActivated = obj.get("isActivated").asBooleanOrDefault(false),
-                tier = userObj?.get("tier").asStringOrNull() ?: "free",
-                activatedAt = userObj?.get("activatedAt").asLongOrNull(),
-                expiresAt = userObj?.get("expiresAt").asStringOrNull(),
-                redeemedKey = userObj?.get("redeemedKey").asStringOrNull(),
-                idToken = obj.get("idToken").asStringOrNull() ?: "",
-                refreshToken = obj.get("refreshToken").asStringOrNull() ?: ""
-            )
-            LoginResult(
-                success = obj.get("success").asBooleanOrDefault(true),
-                isActivated = user.isActivated,
-                user = user,
-                message = obj.get("message").asStringOrNull()
-            )
-        }
-    }
-
-    /**
      * 3. Login Akun Android (Mengecek platform & status aktivasi)
      */
     suspend fun login(email: String, password: String): Result<LoginResult> {
