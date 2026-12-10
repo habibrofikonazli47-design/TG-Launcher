@@ -74,24 +74,54 @@ export async function POST(req: NextRequest) {
   const type = String(body.type || 'text');
   const allowed = ['text', 'photo', 'video', 'voice'];
   const text = String(body.text || '').trim().slice(0, 1000);
-  const mediaUrl = String(body.mediaUrl || '').trim().slice(0, 2048);
   const storagePath = String(body.storagePath || '').trim().slice(0, 512);
-  if (!allowed.includes(type) || (type === 'text' && !text) || (type !== 'text' && !storagePath)) return json({ error: 'Konten Story tidak valid.' }, 400);
-  if (mediaUrl && !/^https:\/\//i.test(mediaUrl)) return json({ error: 'URL media harus HTTPS.' }, 400);
-  if (storagePath && (!storagePath.startsWith(`stories/${user.uid}/`) || storagePath.includes('..'))) return json({ error: 'Lokasi media tidak valid.' }, 400);
+  if (!allowed.includes(type) || (type === 'text' && !text) || (type !== 'text' && !storagePath)) {
+    return json({ error: 'Konten Story tidak valid.' }, 400);
+  }
+  if (storagePath && (!storagePath.startsWith(`stories/${user.uid}/`) || storagePath.includes('..'))) {
+    return json({ error: 'Lokasi media tidak valid.' }, 400);
+  }
+
+  let uploadedObject: ReturnType<ReturnType<typeof getStorage>['bucket']>['file'] extends (...args: any[]) => infer R ? R | null : null = null;
   try {
-    const { db } = firebaseAdminFirestore();
+    const { db, app } = firebaseAdminFirestore();
+    if (type !== 'text') {
+      const bucketName = process.env.FIREBASE_STORAGE_BUCKET || String(app.options.storageBucket || '');
+      if (!bucketName) return json({ error: 'Firebase Storage bucket belum dikonfigurasi.' }, 503);
+      const bucket = getStorage(app).bucket(bucketName);
+      uploadedObject = bucket.file(storagePath);
+      const [exists] = await uploadedObject.exists();
+      if (!exists) return json({ error: 'Media belum selesai diunggah ke Firebase Storage.' }, 400);
+      const [metadata] = await uploadedObject.getMetadata();
+      const mime = String(metadata.contentType || '').toLowerCase();
+      const size = Number(metadata.size || 0);
+      const limits: Record<string, number> = {
+        'image/jpeg': 10 * 1024 * 1024, 'image/png': 10 * 1024 * 1024, 'image/webp': 10 * 1024 * 1024,
+        'video/mp4': 50 * 1024 * 1024, 'video/webm': 50 * 1024 * 1024,
+        'audio/mpeg': 15 * 1024 * 1024, 'audio/mp4': 15 * 1024 * 1024, 'audio/aac': 15 * 1024 * 1024,
+        'audio/ogg': 15 * 1024 * 1024, 'audio/wav': 15 * 1024 * 1024, 'audio/webm': 15 * 1024 * 1024,
+      };
+      const matchesType = type === 'photo' ? mime.startsWith('image/')
+        : type === 'video' ? mime.startsWith('video/')
+        : mime.startsWith('audio/');
+      if (!matchesType || !limits[mime] || size <= 0 || size > (limits[mime] || 0)) {
+        await uploadedObject.delete({ ignoreNotFound: true }).catch(() => undefined);
+        return json({ error: 'Format atau ukuran media tidak sesuai. Foto maks. 10 MB, video 50 MB, audio 15 MB.' }, 400);
+      }
+    }
+
     const id = randomUUID();
     const now = Date.now();
     await db.collection('socialStories').doc(id).set({
       uid: user.uid, username: String(user.username || 'TG Player').slice(0, 32),
-      type, text, mediaUrl, storagePath,
+      type, text, mediaUrl: '', storagePath,
       createdAt: FieldValue.serverTimestamp(),
       expiresAt: Timestamp.fromMillis(now + DAY_MS),
       schemaVersion: 1,
     });
     return json({ success: true, storyId: id, expiresAt: new Date(now + DAY_MS).toISOString() }, 201);
   } catch (error) {
+    if (uploadedObject) await uploadedObject.delete({ ignoreNotFound: true }).catch(() => undefined);
     console.error('[social-stories-post]', error);
     return json({ error: 'Story gagal dipublikasikan.' }, 503);
   }
