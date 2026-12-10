@@ -210,9 +210,11 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         });
         pendingRecordCreated = true;
         await firebasePost('accounts:update',{ idToken:auth.idToken,displayName,returnSecureToken:true });
+        const continueUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://tg-launcher-admin-sigma.vercel.app';
         await firebasePost('accounts:sendOobCode',{
           requestType:'VERIFY_EMAIL',
           idToken:auth.idToken,
+          continueUrl: `${continueUrl.replace(/\\/$/, '')}/verify-email/success`,
         },{ locale:'id' });
       } catch (error) {
         // Keep the pending marker if account deletion fails so login remains blocked.
