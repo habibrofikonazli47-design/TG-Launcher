@@ -214,7 +214,7 @@ export async function POST(req: NextRequest,context: { params: Promise<{ path:st
         await firebasePost('accounts:sendOobCode',{
           requestType:'VERIFY_EMAIL',
           idToken:auth.idToken,
-          continueUrl: `${continueUrl.replace(/\\/$/, '')}/verify-email/success`,
+          continueUrl: `${continueUrl.replace(/\/$/, '')}/verify-email/success`,
         },{ locale:'id' });
       } catch (error) {
         // Keep the pending marker if account deletion fails so login remains blocked.
