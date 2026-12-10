@@ -28,3 +28,22 @@ body{background:radial-gradient(ellipse at 50% -20%,#12335a 0,transparent 46%),#
 .primary:focus-visible,.secondary:focus-visible,.nav a:focus-visible{outline:2px solid #7bdcff;outline-offset:3px}
 .footer{background:linear-gradient(180deg,#070e1a,#040811)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+
+/* TG Launcher — stronger signature hero and premium depth */
+.hero{position:relative;isolation:isolate}
+.hero:before{content:"";position:absolute;z-index:-1;left:-12%;top:3%;width:62%;height:78%;background:radial-gradient(ellipse,#1765a633,transparent 68%);filter:blur(12px);pointer-events:none}
+.hero-copy h1{max-width:720px;text-shadow:0 12px 55px #0008}
+.hero-copy h1 span{background:linear-gradient(100deg,#8edcff 0%,#5da8ff 48%,#a8a2ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-art{filter:drop-shadow(0 28px 65px #0007)}
+.device-frame{border-color:#6dbfff66;box-shadow:0 35px 90px #0008,0 0 55px #247edb26,inset 0 0 0 1px #ffffff0a}
+.device-banner{background:radial-gradient(ellipse at 80% 15%,#2467a9 0,transparent 42%),linear-gradient(145deg,#122b49,#081321)}
+.primary{background:linear-gradient(110deg,#65dcff,#4a91ff);border:1px solid #8ae6ff;color:#061426;box-shadow:0 12px 30px #268fff30}
+.primary:hover{box-shadow:0 16px 38px #268fff4a;transform:translateY(-2px)}
+.secondary{border-color:#6caee866;background:#10223a88}
+.feature-card{transition:transform .28s,border-color .28s,box-shadow .28s}
+.feature-card:hover{transform:translateY(-5px);border-color:#5aafff70;box-shadow:0 24px 55px #0006,0 0 35px #2d91e51a}
+.premium-band{position:relative;overflow:hidden}
+.premium-band:after{content:"";position:absolute;right:-10%;top:-65%;width:55%;height:220%;background:radial-gradient(ellipse,#2b86d52b,transparent 65%);pointer-events:none}
+.redeem-card{box-shadow:0 28px 90px #0008,0 0 45px #318fe51a}
+@media(max-width:520px){.hero:before{width:100%;height:60%;left:0}.hero-copy h1{letter-spacing:-.07em}}
