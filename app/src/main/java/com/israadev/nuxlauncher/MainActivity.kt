@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         syncAccountEntitlements()
         lifecycleScope.launch { RemoteLauncherConfig.refresh() }
+        registerFcmTokenIfLoggedIn("app_resume")
         hideSystemBars()
         // Re-init instances in case storage permission was just granted
         InstanceManager.init(this)
@@ -219,6 +220,34 @@ class MainActivity : ComponentActivity() {
         com.israadev.nuxlauncher.core.crash.CrashManager.checkAndNotify(this)
         com.israadev.nuxlauncher.core.social.NuxSocialManager.setInGame(false)
         com.israadev.nuxlauncher.core.social.NuxSocialManager.onAppForeground()
+    }
+
+    /**
+     * Retry FCM registration whenever the app returns to foreground.
+     * This covers cases where the first login-time attempt ran before the
+     * persisted launcher session or Firebase token was ready. Never log tokens.
+     */
+    private fun registerFcmTokenIfLoggedIn(trigger: String) {
+        lifecycleScope.launch {
+            val user = AccountManager.getActiveUser()
+            if (user == null) {
+                Log.i("TgFcmDiag", "FCM registration deferred; no active user ($trigger)")
+                return@launch
+            }
+            TgFirebaseMessagingService.ensureChannel(this@MainActivity)
+            FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { fcmToken ->
+                    if (fcmToken.isNullOrBlank()) {
+                        Log.w("TgFcmDiag", "FCM token is blank ($trigger)")
+                    } else {
+                        Log.i("TgFcmDiag", "FCM token available; retrying device registration ($trigger)")
+                        lifecycleScope.launch { NuxSocialManager.registerDeviceToken(fcmToken) }
+                    }
+                }
+                .addOnFailureListener { error ->
+                    Log.w("TgFcmDiag", "FCM token retrieval failed ($trigger): ${error.javaClass.simpleName}")
+                }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
