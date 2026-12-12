@@ -1065,14 +1065,26 @@ object NuxSocialManager {
         }
     }
     suspend fun registerDeviceToken(fcmToken: String) = withContext(Dispatchers.IO) {
-        if (fcmToken.isBlank()) return@withContext
-        val token = getAuthToken(forceRefresh = true) ?: return@withContext
+        if (fcmToken.isBlank()) {
+            Log.w(TAG, "FCM registration skipped: empty FCM token")
+            return@withContext
+        }
+        val token = getAuthToken(forceRefresh = true)
+        if (token.isNullOrBlank()) {
+            Log.w(TAG, "FCM registration skipped: authentication token unavailable")
+            return@withContext
+        }
         try {
             val payload = JSONObject().put("token", fcmToken).toString()
+            Log.i(TAG, "Submitting FCM device-token registration; token value hidden")
             val result = AuthService.postApi("/api/social/device-token", payload, bearerToken = token)
-            result.onFailure { Log.w(TAG, "FCM token registration failed", it) }
+            result.onSuccess {
+                Log.i(TAG, "FCM device-token registration request completed successfully")
+            }.onFailure { error ->
+                Log.w(TAG, "FCM device-token registration request failed: ${error.javaClass.simpleName}")
+            }
         } catch (e: Exception) {
-            Log.w(TAG, "FCM token registration failed", e)
+            Log.w(TAG, "FCM device-token registration threw: ${e.javaClass.simpleName}")
         }
     }
 
