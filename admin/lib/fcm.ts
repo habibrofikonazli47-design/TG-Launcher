@@ -26,12 +26,21 @@ export async function sendUserNotification(uid: string, title: string, body: str
 
 export async function sendBroadcastNotification(title: string, body: string, data: Record<string, string> = {}) {
   const { app, db } = firebaseAdminFirestore();
-  const snap = await db.collectionGroup('tokens').get();
+
+  // Read each user's token subcollection directly. A collection-group query
+  // requires a Firestore index that may not exist in newly migrated projects.
+  const users = await db.collection('socialDeviceTokens').get();
+  const tokenSnapshots = await Promise.all(
+    users.docs.map((userDoc) => userDoc.ref.collection('tokens').get()),
+  );
   const refs = new Map<string, QueryDocumentSnapshot>();
-  for (const doc of snap.docs) {
-    const token = String(doc.get('token') || '');
-    if (token) refs.set(token, doc);
+  for (const snapshot of tokenSnapshots) {
+    for (const doc of snapshot.docs) {
+      const token = String(doc.get('token') || '');
+      if (token) refs.set(token, doc);
+    }
   }
+
   const entries = [...refs.entries()];
   let sent = 0;
   let failed = 0;
