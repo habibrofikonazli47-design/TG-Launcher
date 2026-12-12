@@ -1064,4 +1064,16 @@ object NuxSocialManager {
             Result.failure(e)
         }
     }
+    suspend fun registerDeviceToken(fcmToken: String) = withContext(Dispatchers.IO) {
+        if (fcmToken.isBlank()) return@withContext
+        val token = getAuthToken(forceRefresh = true) ?: return@withContext
+        try {
+            val payload = JSONObject().put("token", fcmToken).toString()
+            val result = AuthService.postApi("/api/social/device-token", payload, bearerToken = token)
+            result.onFailure { Log.w(TAG, "FCM token registration failed", it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "FCM token registration failed", e)
+        }
+    }
+
 }

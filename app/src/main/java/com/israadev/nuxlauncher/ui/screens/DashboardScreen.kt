@@ -94,6 +94,7 @@ fun DashboardScreen() {
         buildSet {
             add("home"); add("settings")
             if (RemoteLauncherConfig.isEnabled(remoteConfig, "social", "friendsEnabled")) add("friends")
+            if (RemoteLauncherConfig.isEnabled(remoteConfig, "social", "communityEnabled", true) || RemoteLauncherConfig.isEnabled(remoteConfig, "social", "storiesEnabled", true)) add("community")
             if (RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "offlineLoginEnabled") || RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "microsoftLoginEnabled") || RemoteLauncherConfig.isEnabled(remoteConfig, "accounts", "elybyLoginEnabled")) add("accounts")
             if (RemoteLauncherConfig.isEnabled(remoteConfig, "mods", "modrinthEnabled") || RemoteLauncherConfig.isEnabled(remoteConfig, "mods", "allowManualImport")) add("mods")
             if (RemoteLauncherConfig.isEnabled(remoteConfig, "ai", "assistantEnabled")) add("ai")
@@ -274,7 +275,7 @@ fun DashboardScreen() {
                 NuxSidebar(
                     activeTab = currentTab,
                     onTabSelected = { tabId ->
-                        if (tabId == "home" || tabId == "accounts" || tabId == "settings" || tabId == "mods" || tabId == "ai" || tabId == "friends") {
+                        if (tabId == "home" || tabId == "accounts" || tabId == "settings" || tabId == "mods" || tabId == "ai" || tabId == "friends" || tabId == "community") {
                             currentTab = tabId
                         } else {
                             Toast.makeText(context, "${tabId.replaceFirstChar { it.uppercase() }} feature coming soon to mobile!", Toast.LENGTH_SHORT).show()
@@ -372,6 +373,11 @@ fun DashboardScreen() {
                         SettingsScreen(
                             onNavigateBack = { currentTab = "home" },
                             onOpenGuiEditor = { currentTab = "gui_editor" },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (currentTab == "community") {
+                        CommunityScreen(
+                            onNavigateBack = { currentTab = "home" },
                             modifier = Modifier.fillMaxSize()
                         )
                     } else if (currentTab == "friends") {

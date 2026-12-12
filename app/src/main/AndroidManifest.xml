@@ -179,6 +179,14 @@
             android:theme="@style/Theme.NuxLauncher" />
 
         <service
+            android:name=".core.notifications.TgFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".core.recorder.ScreenRecordService"
             android:enabled="true"
             android:exported="false"

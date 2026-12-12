@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/social-stories-cleanup",
+      "schedule": "0 0 * * *"
+    }
+  ]
+}
