@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.os.Environment
 import android.provider.Settings
 import android.view.View
@@ -80,15 +81,23 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(launcherUser?.uid) {
                 if (launcherUser != null) {
+                    Log.i("TgFcmDiag", "Login state detected; starting FCM registration")
                     TgFirebaseMessagingService.ensureChannel(this@MainActivity)
                     if (Build.VERSION.SDK_INT >= 33 &&
                         ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                     ) {
                         ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1003)
                     }
-                    FirebaseMessaging.getInstance().token.addOnSuccessListener { fcmToken ->
-                        lifecycleScope.launch { NuxSocialManager.registerDeviceToken(fcmToken) }
-                    }
+                    FirebaseMessaging.getInstance().token
+                        .addOnSuccessListener { fcmToken ->
+                            Log.i("TgFcmDiag", "FCM token retrieved; forwarding registration (token hidden)")
+                            lifecycleScope.launch { NuxSocialManager.registerDeviceToken(fcmToken) }
+                        }
+                        .addOnFailureListener { error ->
+                            Log.w("TgFcmDiag", "FCM token retrieval failed: ${error.javaClass.simpleName}")
+                        }
+                } else {
+                    Log.i("TgFcmDiag", "No launcher user; FCM registration deferred until login")
                 }
             }
 
