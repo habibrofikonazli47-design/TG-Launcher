@@ -50,6 +50,7 @@ data class NuxNavItem(
 val NUX_NAV_ITEMS = listOf(
     NuxNavItem("home", Icons.Outlined.Home, "sidebar.home"),
     NuxNavItem("friends", Icons.Outlined.Group, "sidebar.friends"),
+    NuxNavItem("community", Icons.Outlined.Forum, "sidebar.community"),
     NuxNavItem("accounts", Icons.Outlined.Person, "sidebar.accounts"),
     NuxNavItem("mods", Icons.Outlined.Extension, "sidebar.mods"),
     NuxNavItem("ai", Icons.Outlined.Psychology, "sidebar.ai"),
