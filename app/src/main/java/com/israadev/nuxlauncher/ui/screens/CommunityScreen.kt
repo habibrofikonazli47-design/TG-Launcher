@@ -44,6 +44,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 import java.util.concurrent.TimeUnit
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
 import java.time.Duration
@@ -145,7 +146,7 @@ fun CommunityScreen(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
                     mime.startsWith("audio/") -> "voice"
                     else -> throw Exception("Pilih foto, video, atau audio yang didukung.")
                 }
-                val bytes = withContext(Dispatchers.IO) {
+                val bytes: ByteArray = withContext(Dispatchers.IO) {
                     val stream = context.contentResolver.openInputStream(uri) ?: throw Exception("File tidak dapat dibaca.")
                     stream.use { input ->
                         val output = ByteArrayOutputStream()
