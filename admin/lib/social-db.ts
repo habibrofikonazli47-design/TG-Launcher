@@ -1,7 +1,7 @@
 import { getAppSetting } from '@/lib/firestore-repository';
 
 export async function isSocialFeatureEnabled(
-  feature: 'friendsEnabled' | 'voiceEnabled' | 'livekitEnabled' | 'uploadsEnabled' | 'worldInvitesEnabled',
+  feature: 'friendsEnabled' | 'voiceEnabled' | 'livekitEnabled' | 'uploadsEnabled' | 'worldInvitesEnabled' | 'communityEnabled' | 'storiesEnabled',
   fallback = true,
 ) {
   try {

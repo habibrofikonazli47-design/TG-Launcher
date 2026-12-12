@@ -40,6 +40,9 @@ import com.israadev.nuxlauncher.core.mods.NuxAddonImportManager
 import com.israadev.nuxlauncher.core.mods.PendingAddonImport
 import com.israadev.nuxlauncher.core.settings.SettingsManager
 import com.israadev.nuxlauncher.core.update.UpdateManager
+import com.google.firebase.messaging.FirebaseMessaging
+import com.israadev.nuxlauncher.core.notifications.TgFirebaseMessagingService
+import com.israadev.nuxlauncher.core.social.NuxSocialManager
 import com.israadev.nuxlauncher.core.update.AndroidUpdateInfo
 import com.israadev.nuxlauncher.ui.screens.AuthScreen
 import com.israadev.nuxlauncher.ui.screens.DashboardScreen
@@ -74,6 +77,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             val launcherUser by AccountManager.launcherUser.collectAsState()
             val remoteConfig by RemoteLauncherConfig.config.collectAsState()
+
+            LaunchedEffect(launcherUser?.uid) {
+                if (launcherUser != null) {
+                    TgFirebaseMessagingService.ensureChannel(this@MainActivity)
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1003)
+                    }
+                    FirebaseMessaging.getInstance().token.addOnSuccessListener { fcmToken ->
+                        lifecycleScope.launch { NuxSocialManager.registerDeviceToken(fcmToken) }
+                    }
+                }
+            }
+
             var pendingUpdate by remember { mutableStateOf<AndroidUpdateInfo?>(null) }
             var isDownloadingUpdate by remember { mutableStateOf(false) }
             var updateDownloadError by remember { mutableStateOf<String?>(null) }
