@@ -17,16 +17,12 @@ export async function POST(req: NextRequest) {
   try {
     const { db } = firebaseAdminFirestore();
     const target = db.collection('socialDeviceTokens').doc(user.uid).collection('tokens').doc(id);
-    const existing = await db.collectionGroup('tokens').where('token', '==', token).get();
-    const batch = db.batch();
-    existing.docs.forEach((doc) => {
-      const ownerUid = doc.ref.parent.parent?.id || '';
-      if (ownerUid !== user.uid) batch.delete(doc.ref);
-    });
-    batch.set(target, {
+    // Store by a deterministic per-user document ID. Avoid a collection-group
+    // lookup here: it requires a Firestore collection-group index and prevents
+    // first-time device registration when that index has not been provisioned.
+    await target.set({
       token, platform: 'android', updatedAt: FieldValue.serverTimestamp(), schemaVersion: 1,
     }, { merge: true });
-    await batch.commit();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[social-device-token]', error);
