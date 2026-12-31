@@ -72,6 +72,7 @@ fun NuxAddInstanceDialog(
     var selectedLoader by remember { mutableStateOf("vanilla") } // "vanilla", "fabric", or "horizon-rust"
     val isRustEngine = selectedEngine == "rust"
     val isArm64Device = Build.SUPPORTED_ABIS.any { it.equals("arm64-v8a", ignoreCase = true) }
+    val latestSelectedEngine by rememberUpdatedState(selectedEngine)
     var selectedFabricVersion by remember { mutableStateOf("") }
 
     var versionsList by remember { mutableStateOf<List<VersionItem>>(emptyList()) }
@@ -109,7 +110,7 @@ fun NuxAddInstanceDialog(
                 ?: releases.firstOrNull()?.id
                 ?: "1.21.1"
             selectedJavaVersion = defaultChoice
-            if (!isRustEngine) selectedVersion = defaultChoice
+            if (latestSelectedEngine != "rust") selectedVersion = defaultChoice
         }
         isLoadingVersions = false
     }
