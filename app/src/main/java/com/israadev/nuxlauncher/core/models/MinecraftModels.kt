@@ -106,13 +106,17 @@ data class Instance(
     val id: String,
     val name: String,
     val mcVersion: String,
-    val loader: String = "vanilla", // "vanilla" or "fabric"
+    val loader: String = "vanilla", // Java mod loader: "vanilla" or "fabric"
     var loaderVersion: String = "",
+    val engine: String = "java", // "java" or "rust" (Horizon)
     val icon: String = "crafting_table",
     val javaRuntime: String = "auto", // "auto", "jre-8", "jre-17", "jre-21", "jre-25"
     val createdTime: Long = System.currentTimeMillis(),
     var isDownloaded: Boolean = false
-)
+) {
+    /** Backward-compatible with any earlier experimental instance saved as loader=horizon-rust. */
+    val isRustEngine: Boolean get() = engine == "rust" || loader == "horizon-rust"
+}
 
 /**
  * User Account representation

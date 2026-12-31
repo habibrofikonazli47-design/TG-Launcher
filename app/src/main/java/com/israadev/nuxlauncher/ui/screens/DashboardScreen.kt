@@ -796,7 +796,7 @@ fun DashboardScreen() {
                                                             .padding(horizontal = (7.dp).resp(), vertical = (2.dp).resp())
                                                     ) {
                                                         Text(
-                                                            text = inst.loader.replaceFirstChar { it.uppercase() },
+                                                            text = if (inst.isRustEngine) "HORIZON RUST" else inst.loader.replaceFirstChar { it.uppercase() },
                                                             color = Color(0xFF09090B),
                                                             fontWeight = FontWeight.Black,
                                                             fontSize = (9.5.sp).resp()
@@ -818,10 +818,10 @@ fun DashboardScreen() {
                                                         )
                                                     }
 
-                                                    // Java runtime tag
-                                                    val activeRuntime = if (inst.javaRuntime != "auto") inst.javaRuntime
+                                                    // Java runtime tag (Horizon Rust does not use a Java runtime).
+                                                    val activeRuntime = if (!inst.isRustEngine && inst.javaRuntime != "auto") inst.javaRuntime
                                                         else JavaRuntimeManager.getRecommendedRuntime(inst.mcVersion)
-                                                    val jreLabel = activeRuntime.replace("jre-", "Java ")
+                                                    val jreLabel = if (inst.isRustEngine) "Native Rust" else activeRuntime.replace("jre-", "Java ")
                                                     Box(
                                                         modifier = Modifier
                                                             .background(Color(0x2EFFFFFF), RoundedCornerShape((8.dp).resp()))
@@ -891,7 +891,7 @@ fun DashboardScreen() {
                                                                         maxLines = 1
                                                                     )
                                                                     Text(
-                                                                        text = "${inst.loader.uppercase()} • ${inst.mcVersion}",
+                                                                        text = "${if (inst.isRustEngine) "HORIZON RUST" else inst.loader.uppercase()} • ${inst.mcVersion}",
                                                                         color = Color(0xFFA1A1AA),
                                                                         fontSize = (9.5.sp).resp()
                                                                     )
@@ -969,7 +969,8 @@ fun DashboardScreen() {
 
                                     // Primary PLAY action using TG electric blue
                                     val inst = selectedInstance
-                                    val isFullyDownloaded = inst != null && inst.isDownloaded && InstanceManager.isInstanceDownloaded(context, inst)
+                                    val isRustInstance = inst?.isRustEngine == true
+                                    val isFullyDownloaded = inst != null && !isRustInstance && inst.isDownloaded && InstanceManager.isInstanceDownloaded(context, inst)
                                     val playBtnShape = RoundedCornerShape((24.dp).resp())
 
                                     Row(
@@ -979,6 +980,31 @@ fun DashboardScreen() {
                                             .clickable {
                                                 if (inst == null) {
                                                     handleRequestCreateInstance()
+                                                    return@clickable
+                                                }
+
+                                                if (isRustInstance) {
+                                                    val rustAccount = currentAccount
+                                                    if (rustAccount == null) {
+                                                        Toast.makeText(context, trStr("dashboard.toast_select_account"), Toast.LENGTH_SHORT).show()
+                                                        currentTab = "accounts"
+                                                        return@clickable
+                                                    }
+
+                                                    val rustLaunch = com.israadev.nuxlauncher.core.launch.HorizonRustLauncher.launch(
+                                                        context,
+                                                        inst,
+                                                        rustAccount
+                                                    )
+                                                    rustLaunch.onSuccess {
+                                                        Toast.makeText(context, "Membuka TG Rust 26.4.1…", Toast.LENGTH_SHORT).show()
+                                                    }.onFailure { error ->
+                                                        Toast.makeText(
+                                                            context,
+                                                            error.localizedMessage ?: "TG Rust belum siap dijalankan.",
+                                                            Toast.LENGTH_LONG
+                                                        ).show()
+                                                    }
                                                     return@clickable
                                                 }
 
@@ -1058,7 +1084,7 @@ fun DashboardScreen() {
                                             modifier = Modifier.size((20.dp).resp())
                                         )
                                         Text(
-                                            text = if (inst == null) tr("dashboard.play_new_instance") else if (isFullyDownloaded) tr("dashboard.play_button") else tr("dashboard.play_download"),
+                                            text = if (inst == null) tr("dashboard.play_new_instance") else if (isRustInstance) "TG RUST · EXPERIMENTAL" else if (isFullyDownloaded) tr("dashboard.play_button") else tr("dashboard.play_download"),
                                             color = Color(0xFF09090B),
                                             fontWeight = FontWeight.Black,
                                             fontSize = (15.sp).resp(),

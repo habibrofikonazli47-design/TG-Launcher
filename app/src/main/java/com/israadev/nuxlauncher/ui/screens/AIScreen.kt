@@ -419,7 +419,7 @@ fun AIScreen(
                         )
                         if (currentInstance != null) {
                             Text(
-                                text = " • ${currentInstance.mcVersion} (${currentInstance.loader.uppercase()}) • RENDERER: ${settings.selectedRenderer.uppercase()}",
+                                text = " • ${currentInstance.mcVersion} (${if (currentInstance.isRustEngine) "HORIZON RUST" else currentInstance.loader.uppercase()}) • RENDERER: ${settings.selectedRenderer.uppercase()}",
                                 fontSize = 8.sp,
                                 color = Color(0xFF64748B),
                                 maxLines = 1,

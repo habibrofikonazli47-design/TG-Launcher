@@ -367,6 +367,10 @@ object InstanceManager {
     }
 
     fun isInstanceDownloaded(context: Context, inst: Instance): Boolean {
+        // Horizon Rust has a native runtime and its own file layout. Never mark it ready
+        // merely because a Java 26.4.1 JAR/JSON happens to exist in the shared versions folder.
+        if (inst.isRustEngine) return false
+
         val versionsDir = getVersionsDir(context)
         val vDir = File(versionsDir, inst.mcVersion)
         val jarFile = File(vDir, "${inst.mcVersion}.jar")

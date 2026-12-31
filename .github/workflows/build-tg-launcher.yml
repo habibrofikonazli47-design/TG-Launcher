@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/build-tg-launcher.yml"
       - "app/**"
+      - "rust/**"
       - "*.gradle.kts"
       - "gradle/**"
   push:
@@ -16,12 +17,13 @@ on:
     paths:
       - ".github/workflows/build-tg-launcher.yml"
       - "app/**"
+      - "rust/**"
       - "*.gradle.kts"
       - "gradle/**"
   workflow_dispatch:
 
 concurrency:
-  group: tg-launcher-android-release
+  group: tg-launcher-android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -35,6 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          submodules: recursive
 
       - name: Verify TG Launcher project metadata
         run: echo "Building the TG Launcher source repository directly; no external launcher source is imported."
@@ -49,7 +52,47 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools ndk;28.0.13004108
+
+      - name: Set up the Horizon Rust Android toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          targets: aarch64-linux-android
+
+      - name: Build the Horizon native ARM64 library
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$ANDROID_NDK_HOME"
+          python3 rust/scripts/patch_winit_android.py
+          cargo install cargo-ndk --locked
+          cd rust/tg-horizon-android
+          cargo ndk -t arm64-v8a -o ../../app/src/main/jniLibs build --release
+          test -s ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          file ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          sha256sum ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+
+      - name: Include Rust engine license notices in the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/licenses/horizon/LICENSES app/src/main/assets/licenses/winit
+          cp rust/horizon-upstream/LICENSE app/src/main/assets/licenses/horizon/LICENSE
+          cp -R rust/horizon-upstream/LICENSES/. app/src/main/assets/licenses/horizon/LICENSES/
+          cp rust/horizon-upstream/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/horizon/THIRD_PARTY_NOTICES.md
+          cp rust/winit-upstream/LICENSE app/src/main/assets/licenses/winit/LICENSE
+          cat > app/src/main/assets/licenses/README.txt <<'EOF'
+          TG Rust engine license notices
+
+          Horizon: LGPL-3.0-or-later. See licenses/horizon/LICENSE, licenses/horizon/LICENSES,
+          and licenses/horizon/THIRD_PARTY_NOTICES.md.
+          Winit 0.30.13: Apache-2.0. See licenses/winit/LICENSE.
+
+          Corresponding source revisions and Android build details are documented in the TG
+          Launcher source repository under rust/README.md.
+          EOF
 
       - name: Set monotonic TG Launcher build number
         shell: bash
@@ -194,6 +237,7 @@ jobs:
             test -s "$APK"
             unzip -l "$APK" | tee /tmp/tg-mobileglues-libs.txt
             grep -q 'lib/arm64-v8a/libmobileglues.so' /tmp/tg-mobileglues-libs.txt
+            grep -q 'lib/arm64-v8a/libtg_horizon.so' /tmp/tg-mobileglues-libs.txt
             if grep -q 'lib/armeabi-v7a/libmobileglues.so' /tmp/tg-mobileglues-libs.txt; then
               echo "Unexpected 32-bit MobileGlues binary found in $APK." >&2
               exit 1
