@@ -85,6 +85,10 @@ fn run_horizon(app: AndroidApp) -> Result<(), String> {
         "720".to_owned(),
     ];
 
+    let session_file = data_dir.join("tg-horizon/session.json");
+    // Remove any previous login before deciding which account mode this launch uses.
+    let _ = fs::remove_file(&session_file);
+
     if let Some(session) = config.session {
         if session.user_type.as_deref().is_some_and(|kind| kind != "msa") {
             return Err("TG Horizon only accepts Microsoft Java Edition sessions".to_owned());
@@ -108,7 +112,6 @@ fn run_horizon(app: AndroidApp) -> Result<(), String> {
             session_json.insert("xuid".into(), serde_json::Value::String(xuid));
         }
 
-        let session_file = data_dir.join("tg-horizon/session.json");
         if let Some(parent) = session_file.parent() {
             fs::create_dir_all(parent)
                 .map_err(|error| format!("TG Horizon: cannot create session folder: {error}"))?;
