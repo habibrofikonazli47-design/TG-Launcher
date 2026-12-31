@@ -335,7 +335,7 @@ fun NuxAddInstanceDialog(
                                     ) {
                                         if (instanceName.isEmpty()) {
                                             Text(
-                                                text = "Default: $selectedVersion ${selectedLoader.replaceFirstChar { it.uppercase() }}",
+                                                text = if (isRustEngine) "Default: 26.4.1 Rust" else "Default: $selectedVersion ${selectedLoader.replaceFirstChar { it.uppercase() }}",
                                                 color = Color(0xFF52525B),
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Normal
