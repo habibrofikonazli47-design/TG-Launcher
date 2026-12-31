@@ -984,11 +984,27 @@ fun DashboardScreen() {
                                                 }
 
                                                 if (isRustInstance) {
-                                                    Toast.makeText(
+                                                    val rustAccount = currentAccount
+                                                    if (rustAccount == null) {
+                                                        Toast.makeText(context, trStr("dashboard.toast_select_account"), Toast.LENGTH_SHORT).show()
+                                                        currentTab = "accounts"
+                                                        return@clickable
+                                                    }
+
+                                                    val rustLaunch = com.israadev.nuxlauncher.core.launch.HorizonRustLauncher.launch(
                                                         context,
-                                                        "TG Rust 26.4.1 tersimpan sebagai instance eksperimental. Runtime native Horizon Android belum tersedia, jadi jalur Java tidak akan dijalankan.",
-                                                        Toast.LENGTH_LONG
-                                                    ).show()
+                                                        inst,
+                                                        rustAccount
+                                                    )
+                                                    rustLaunch.onSuccess {
+                                                        Toast.makeText(context, "Membuka TG Rust 26.4.1…", Toast.LENGTH_SHORT).show()
+                                                    }.onFailure { error ->
+                                                        Toast.makeText(
+                                                            context,
+                                                            error.localizedMessage ?: "TG Rust belum siap dijalankan.",
+                                                            Toast.LENGTH_LONG
+                                                        ).show()
+                                                    }
                                                     return@clickable
                                                 }
 
