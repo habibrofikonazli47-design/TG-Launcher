@@ -338,7 +338,7 @@ fun NuxEditInstanceDialog(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "MC ${instance.mcVersion} · ${instance.loader.uppercase()}${if (instance.loaderVersion.isNotBlank()) " (${instance.loaderVersion})" else ""}",
+                                    text = "MC ${instance.mcVersion} · ${if (instance.isRustEngine) "HORIZON RUST" else instance.loader.uppercase()}${if (!instance.isRustEngine && instance.loaderVersion.isNotBlank()) " (${instance.loaderVersion})" else ""}",
                                     color = Color.White,
                                     fontWeight = FontWeight.Black,
                                     fontSize = 10.5.sp
