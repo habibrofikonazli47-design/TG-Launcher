@@ -66,12 +66,11 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           test -d "$ANDROID_NDK_HOME"
           cargo install cargo-ndk --locked
-          cargo ndk -t arm64-v8a -o app/src/main/jniLibs build \\
-            --manifest-path rust/tg-horizon-android/Cargo.toml \\
-            --release
-          test -s app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
-          file app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
-          sha256sum app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          cd rust/tg-horizon-android
+          cargo ndk -t arm64-v8a -o ../../app/src/main/jniLibs build --release
+          test -s ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          file ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          sha256sum ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
 
       - name: Set monotonic TG Launcher build number
         shell: bash
