@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: tg-launcher-android-release-${{ github.event.pull_request.head.sha || github.ref }}
+  group: tg-launcher-android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
