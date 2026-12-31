@@ -969,7 +969,7 @@ fun DashboardScreen() {
 
                                     // Primary PLAY action using TG electric blue
                                     val inst = selectedInstance
-                                    val isRustInstance = inst?.loader.equals("horizon-rust", ignoreCase = true)
+                                    val isRustInstance = inst?.isRustEngine == true
                                     val isFullyDownloaded = inst != null && !isRustInstance && inst.isDownloaded && InstanceManager.isInstanceDownloaded(context, inst)
                                     val playBtnShape = RoundedCornerShape((24.dp).resp())
 
