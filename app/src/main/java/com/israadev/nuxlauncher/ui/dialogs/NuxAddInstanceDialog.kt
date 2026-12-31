@@ -632,8 +632,9 @@ fun NuxAddInstanceDialog(
                                             id = "inst_${UUID.randomUUID()}",
                                             name = finalName,
                                             mcVersion = selectedVersion,
-                                            loader = if (isRustEngine) "horizon-rust" else selectedLoader,
-                                            loaderVersion = if (selectedLoader == "fabric") selectedFabricVersion else if (isRustEngine) "26.4.1" else "",
+                                            loader = if (isRustEngine) "vanilla" else selectedLoader,
+                                            loaderVersion = if (selectedLoader == "fabric") selectedFabricVersion else "",
+                                            engine = if (isRustEngine) "rust" else "java",
                                             icon = if (selectedLoader == "fabric") "fabric" else "crafting_table"
                                         )
                                         onInstanceCreated(newInstance)
