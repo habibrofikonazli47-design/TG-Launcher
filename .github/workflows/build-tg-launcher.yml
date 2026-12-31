@@ -74,6 +74,26 @@ jobs:
           file ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
           sha256sum ../../app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
 
+      - name: Include Rust engine license notices in the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/licenses/horizon app/src/main/assets/licenses/winit
+          cp rust/horizon-upstream/LICENSE app/src/main/assets/licenses/horizon/LICENSE
+          cp -R rust/horizon-upstream/LICENSES/. app/src/main/assets/licenses/horizon/LICENSES/
+          cp rust/horizon-upstream/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/horizon/THIRD_PARTY_NOTICES.md
+          cp rust/winit-upstream/LICENSE app/src/main/assets/licenses/winit/LICENSE
+          cat > app/src/main/assets/licenses/README.txt <<'EOF'
+          TG Rust engine license notices
+
+          Horizon: LGPL-3.0-or-later. See licenses/horizon/LICENSE, licenses/horizon/LICENSES,
+          and licenses/horizon/THIRD_PARTY_NOTICES.md.
+          Winit 0.30.13: Apache-2.0. See licenses/winit/LICENSE.
+
+          Corresponding source revisions and Android build details are documented in the TG
+          Launcher source repository under rust/README.md.
+          EOF
+
       - name: Set monotonic TG Launcher build number
         shell: bash
         env:
