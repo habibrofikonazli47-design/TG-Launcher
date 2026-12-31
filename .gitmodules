@@ -1,3 +1,7 @@
 [submodule "rust/horizon-upstream"]
 	path = rust/horizon-upstream
 	url = https://github.com/horizon-rust/horizon.git
+
+[submodule "rust/winit-upstream"]
+	path = rust/winit-upstream
+	url = https://github.com/rust-windowing/winit.git
