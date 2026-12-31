@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets/licenses/horizon app/src/main/assets/licenses/winit
+          mkdir -p app/src/main/assets/licenses/horizon/LICENSES app/src/main/assets/licenses/winit
           cp rust/horizon-upstream/LICENSE app/src/main/assets/licenses/horizon/LICENSE
           cp -R rust/horizon-upstream/LICENSES/. app/src/main/assets/licenses/horizon/LICENSES/
           cp rust/horizon-upstream/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/horizon/THIRD_PARTY_NOTICES.md
