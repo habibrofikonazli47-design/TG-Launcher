@@ -10,6 +10,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 horizon-game = { git = "https://github.com/horizon-rust/horizon.git", rev = "4e159faaf5f882b33a205a520631c2f12ee1f5d9", default-features = false }
+horizon-client = { git = "https://github.com/horizon-rust/horizon.git", rev = "4e159faaf5f882b33a205a520631c2f12ee1f5d9", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "android-native-activity"] }
 
 [patch.crates-io]
