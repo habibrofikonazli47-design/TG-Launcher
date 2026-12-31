@@ -796,7 +796,7 @@ fun DashboardScreen() {
                                                             .padding(horizontal = (7.dp).resp(), vertical = (2.dp).resp())
                                                     ) {
                                                         Text(
-                                                            text = inst.loader.replaceFirstChar { it.uppercase() },
+                                                            text = if (inst.isRustEngine) "HORIZON RUST" else inst.loader.replaceFirstChar { it.uppercase() },
                                                             color = Color(0xFF09090B),
                                                             fontWeight = FontWeight.Black,
                                                             fontSize = (9.5.sp).resp()
@@ -818,10 +818,10 @@ fun DashboardScreen() {
                                                         )
                                                     }
 
-                                                    // Java runtime tag
-                                                    val activeRuntime = if (inst.javaRuntime != "auto") inst.javaRuntime
+                                                    // Java runtime tag (Horizon Rust does not use a Java runtime).
+                                                    val activeRuntime = if (!inst.isRustEngine && inst.javaRuntime != "auto") inst.javaRuntime
                                                         else JavaRuntimeManager.getRecommendedRuntime(inst.mcVersion)
-                                                    val jreLabel = activeRuntime.replace("jre-", "Java ")
+                                                    val jreLabel = if (inst.isRustEngine) "Native Rust" else activeRuntime.replace("jre-", "Java ")
                                                     Box(
                                                         modifier = Modifier
                                                             .background(Color(0x2EFFFFFF), RoundedCornerShape((8.dp).resp()))
@@ -891,7 +891,7 @@ fun DashboardScreen() {
                                                                         maxLines = 1
                                                                     )
                                                                     Text(
-                                                                        text = "${inst.loader.uppercase()} • ${inst.mcVersion}",
+                                                                        text = "${if (inst.isRustEngine) "HORIZON RUST" else inst.loader.uppercase()} • ${inst.mcVersion}",
                                                                         color = Color(0xFFA1A1AA),
                                                                         fontSize = (9.5.sp).resp()
                                                                     )
