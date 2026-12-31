@@ -1,0 +1,20 @@
+[package]
+name = "winit"
+version = "0.30.13"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "TG Android adapter around upstream Winit 0.30.13"
+
+[dependencies]
+winit_upstream = { package = "winit", git = "https://github.com/rust-windowing/winit.git", tag = "v0.30.13", default-features = false, features = ["rwh_06", "android-native-activity"] }
+
+[features]
+default = ["rwh_06"]
+rwh_04 = ["winit_upstream/rwh_04"]
+rwh_05 = ["winit_upstream/rwh_05"]
+rwh_06 = ["winit_upstream/rwh_06"]
+android-native-activity = ["winit_upstream/android-native-activity"]
+android-game-activity = ["winit_upstream/android-game-activity"]
+serde = ["winit_upstream/serde"]
+mint = ["winit_upstream/mint"]
