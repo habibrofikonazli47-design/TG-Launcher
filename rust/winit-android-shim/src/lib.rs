@@ -16,10 +16,13 @@ pub use winit_upstream::{
     monitor,
     platform,
     raw_window_handle,
-    raw_window_handle_04,
-    raw_window_handle_05,
     window,
 };
+
+#[cfg(feature = "rwh_04")]
+pub use winit_upstream::raw_window_handle_04;
+#[cfg(feature = "rwh_05")]
+pub use winit_upstream::raw_window_handle_05;
 
 #[cfg(target_os = "android")]
 use std::cell::RefCell;
