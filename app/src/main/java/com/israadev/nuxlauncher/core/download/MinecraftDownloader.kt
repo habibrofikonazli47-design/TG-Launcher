@@ -46,6 +46,9 @@ class MinecraftDownloader(
         instance: Instance,
         onProgress: (Float, String) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (instance.loader.equals("horizon-rust", ignoreCase = true)) {
+            return@withContext Result.failure(UnsupportedOperationException("Horizon Rust uses a separate native Android runtime and cannot be downloaded by the Java installer."))
+        }
         try {
             onProgress(0.05f, "Mengambil metadata versi ${instance.mcVersion}...")
             val manifestRes = MojangManifestService.getVersionManifest()
