@@ -37,6 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          submodules: recursive
 
       - name: Verify TG Launcher project metadata
         run: echo "Building the TG Launcher source repository directly; no external launcher source is imported."
