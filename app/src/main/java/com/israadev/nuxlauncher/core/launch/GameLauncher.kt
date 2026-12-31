@@ -14,6 +14,14 @@ object GameLauncher {
     private val gson = Gson()
 
     fun launch(context: Context, instance: Instance, account: UserAccount, privateWorldLocalPort: Int? = null) {
+        if (instance.loader.equals("horizon-rust", ignoreCase = true)) {
+            android.widget.Toast.makeText(
+                context,
+                "TG Rust 26.4.1 masih eksperimental. Runtime Horizon Android belum tersedia di build ini.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         val gameDir = InstanceManager.getInstanceGameDir(context, instance)
         val versionDir = File(InstanceManager.getVersionsDir(context), instance.mcVersion)
         val versionJson = File(versionDir, "${instance.mcVersion}.json")
