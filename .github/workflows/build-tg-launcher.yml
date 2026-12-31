@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/build-tg-launcher.yml"
       - "app/**"
+      - "rust/**"
       - "*.gradle.kts"
       - "gradle/**"
   push:
@@ -16,6 +17,7 @@ on:
     paths:
       - ".github/workflows/build-tg-launcher.yml"
       - "app/**"
+      - "rust/**"
       - "*.gradle.kts"
       - "gradle/**"
   workflow_dispatch:
@@ -49,7 +51,27 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools, ndk;28.0.13004108
+
+      - name: Set up the Horizon Rust Android toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          targets: aarch64-linux-android
+
+      - name: Build the Horizon native ARM64 library
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          test -d "$ANDROID_NDK_HOME"
+          cargo install cargo-ndk --locked
+          cargo ndk -t arm64-v8a -o app/src/main/jniLibs build \\
+            --manifest-path rust/tg-horizon-android/Cargo.toml \\
+            --release
+          test -s app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          file app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
+          sha256sum app/src/main/jniLibs/arm64-v8a/libtg_horizon.so
 
       - name: Set monotonic TG Launcher build number
         shell: bash
@@ -194,6 +216,7 @@ jobs:
             test -s "$APK"
             unzip -l "$APK" | tee /tmp/tg-mobileglues-libs.txt
             grep -q 'lib/arm64-v8a/libmobileglues.so' /tmp/tg-mobileglues-libs.txt
+            grep -q 'lib/arm64-v8a/libtg_horizon.so' /tmp/tg-mobileglues-libs.txt
             if grep -q 'lib/armeabi-v7a/libmobileglues.so' /tmp/tg-mobileglues-libs.txt; then
               echo "Unexpected 32-bit MobileGlues binary found in $APK." >&2
               exit 1
