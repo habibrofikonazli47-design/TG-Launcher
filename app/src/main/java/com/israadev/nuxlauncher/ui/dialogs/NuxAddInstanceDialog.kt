@@ -1,5 +1,7 @@
 package com.israadev.nuxlauncher.ui.dialogs
 
+import android.os.Build
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -64,8 +66,12 @@ fun NuxAddInstanceDialog(
     onInstanceCreated: (Instance) -> Unit
 ) {
     var instanceName by remember { mutableStateOf("") }
+    var selectedEngine by remember { mutableStateOf("java") } // "java" or "rust"
+    var selectedJavaVersion by remember { mutableStateOf("1.21.1") }
     var selectedVersion by remember { mutableStateOf("1.21.1") }
-    var selectedLoader by remember { mutableStateOf("vanilla") } // "vanilla" or "fabric"
+    var selectedLoader by remember { mutableStateOf("vanilla") } // "vanilla", "fabric", or "horizon-rust"
+    val isRustEngine = selectedEngine == "rust"
+    val isArm64Device = Build.SUPPORTED_ABIS.any { it.equals("arm64-v8a", ignoreCase = true) }
     var selectedFabricVersion by remember { mutableStateOf("") }
 
     var versionsList by remember { mutableStateOf<List<VersionItem>>(emptyList()) }
@@ -102,7 +108,8 @@ fun NuxAddInstanceDialog(
                 ?: releases.find { it.id == "1.20.1" }?.id
                 ?: releases.firstOrNull()?.id
                 ?: "1.21.1"
-            selectedVersion = defaultChoice
+            selectedJavaVersion = defaultChoice
+            if (!isRustEngine) selectedVersion = defaultChoice
         }
         isLoadingVersions = false
     }
@@ -122,7 +129,7 @@ fun NuxAddInstanceDialog(
         }
     }
 
-    val filteredVersions = remember(versionsList, searchQuery, selectedCategory, remoteConfig, launcherUser) {
+    val filteredVersions = remember(versionsList, searchQuery, selectedCategory, remoteConfig, launcherUser, selectedEngine) {
         versionsList.filter { item ->
             val adminAllowsType = when (item.type) {
                 "release" -> RemoteLauncherConfig.isEnabled(remoteConfig, "game", "minecraftReleaseEnabled")
@@ -142,6 +149,13 @@ fun NuxAddInstanceDialog(
             val matchesQuery = if (searchQuery.isBlank()) true else item.id.contains(searchQuery.trim(), ignoreCase = true)
             adminAllowsType && planAllowsType && matchesCategory && matchesQuery
         }
+    }
+    // Horizon is a separate native Rust engine, not a Mojang Java profile. Keep its
+    // selectable version isolated from the normal Mojang manifest and Java downloader.
+    val visibleVersions = if (isRustEngine) {
+        listOf(VersionItem("26.4.1", "rust", "", "", ""))
+    } else {
+        filteredVersions
     }
 
     NuxDialog(
@@ -241,6 +255,57 @@ fun NuxAddInstanceDialog(
                                     .verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                // Keep both engines inside the existing Add Instance dialog.
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(innerBezelShape)
+                                        .background(Color(0xFF181C26))
+                                        .border(1.dp, Color(0x1AFFFFFF), innerBezelShape)
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "GAME ENGINE",
+                                        color = Color(0xFFA1A1AA),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.5.sp,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf("java" to "JAVA EDITION", "rust" to "TG RUST").forEach { (engine, label) ->
+                                            val selected = selectedEngine == engine
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(30.dp)
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(if (selected) Color(0xFF00BFA5).copy(alpha = 0.16f) else Color(0xFF0D0F15))
+                                                    .border(1.dp, if (selected) NuxColors.ForestGreen else Color(0x22FFFFFF), RoundedCornerShape(6.dp))
+                                                    .clickable {
+                                                        selectedEngine = engine
+                                                        if (engine == "rust") {
+                                                            selectedVersion = "26.4.1"
+                                                            selectedLoader = "horizon-rust"
+                                                            selectedFabricVersion = ""
+                                                        } else {
+                                                            selectedVersion = selectedJavaVersion
+                                                            selectedLoader = "vanilla"
+                                                        }
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    color = if (selected) NuxColors.MintGreen else Color(0xFFA1A1AA),
+                                                    fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                                                    fontSize = 9.5.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
                                 // 1. Nama Instance Box
                                 Column(
                                     modifier = Modifier
@@ -291,6 +356,26 @@ fun NuxAddInstanceDialog(
                                     }
                                 }
 
+                                if (isRustEngine) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(innerBezelShape)
+                                            .background(Color(0xFF101B2B))
+                                            .border(1.dp, Color(0x5534D399), innerBezelShape)
+                                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text("HORIZON RUST ENGINE", color = NuxColors.MintGreen, fontWeight = FontWeight.Black, fontSize = 9.sp)
+                                        Text("Minecraft Java 26.4.1 • Native Rust • Vulkan", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                        Text(
+                                            text = if (isArm64Device) "Eksperimental: runtime Android ARM64 belum tersedia di APK TG Launcher ini. Java Edition tetap normal." else "Rust membutuhkan perangkat Android ARM64. Java Edition tetap tersedia.",
+                                            color = Color(0xFFCBD5E1),
+                                            fontSize = 8.5.sp,
+                                            lineHeight = 12.sp
+                                        )
+                                    }
+                                } else {
                                 // 2. Mod Loader Selection
                                 Column(
                                     modifier = Modifier
@@ -457,6 +542,8 @@ fun NuxAddInstanceDialog(
                                     }
                                 }
 
+                                }
+
                                 // 3. Summary Card with Subtle Ambient Glow
                                 Row(
                                     modifier = Modifier
@@ -489,20 +576,26 @@ fun NuxAddInstanceDialog(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(5.dp))
                                             .background(
-                                                if (selectedLoader == "fabric") Color(0xFF8B5CF6).copy(alpha = 0.2f)
-                                                else Color(0xFF00BFA5).copy(alpha = 0.2f)
+                                                when {
+                                                    isRustEngine -> Color(0xFF22C55E).copy(alpha = 0.2f)
+                                                    selectedLoader == "fabric" -> Color(0xFF8B5CF6).copy(alpha = 0.2f)
+                                                    else -> Color(0xFF00BFA5).copy(alpha = 0.2f)
+                                                }
                                             )
                                             .border(
                                                 1.dp,
-                                                if (selectedLoader == "fabric") Color(0xFF8B5CF6).copy(alpha = 0.5f)
-                                                else Color(0xFF00BFA5).copy(alpha = 0.5f),
+                                                when {
+                                                    isRustEngine -> Color(0xFF22C55E).copy(alpha = 0.5f)
+                                                    selectedLoader == "fabric" -> Color(0xFF8B5CF6).copy(alpha = 0.5f)
+                                                    else -> Color(0xFF00BFA5).copy(alpha = 0.5f)
+                                                },
                                                 RoundedCornerShape(5.dp)
                                             )
                                             .padding(horizontal = 7.dp, vertical = 3.dp)
                                     ) {
                                         Text(
-                                            text = if (selectedLoader == "fabric") "FABRIC" else "VANILLA",
-                                            color = if (selectedLoader == "fabric") Color(0xFFA78BFA) else NuxColors.MintGreen,
+                                            text = when { isRustEngine -> "HORIZON RUST"; selectedLoader == "fabric" -> "FABRIC"; else -> "VANILLA" },
+                                            color = when { isRustEngine -> Color(0xFF86EFAC); selectedLoader == "fabric" -> Color(0xFFA78BFA); else -> NuxColors.MintGreen },
                                             fontWeight = FontWeight.Black,
                                             fontSize = 8.5.sp
                                         )
@@ -511,7 +604,7 @@ fun NuxAddInstanceDialog(
                             }
 
                             // 4. Island CTA Button (Bottom Anchored)
-                            val canCreate = !(selectedLoader == "fabric" && (isLoadingFabric || selectedFabricVersion.isBlank()))
+                            val canCreate = if (isRustEngine) isArm64Device else !(selectedLoader == "fabric" && (isLoadingFabric || selectedFabricVersion.isBlank()))
                             Spacer(modifier = Modifier.height(4.dp))
                             Box(
                                 modifier = Modifier
@@ -531,14 +624,15 @@ fun NuxAddInstanceDialog(
                                         RoundedCornerShape(10.dp)
                                     )
                                     .clickable(enabled = canCreate) {
-                                        val defaultName = "$selectedVersion ${selectedLoader.replaceFirstChar { it.uppercase() }}"
+                                        val runtimeLabel = if (isRustEngine) "Rust" else selectedLoader.replaceFirstChar { it.uppercase() }
+                                        val defaultName = "$selectedVersion $runtimeLabel"
                                         val finalName = if (instanceName.isNotBlank()) instanceName else defaultName
                                         val newInstance = Instance(
                                             id = "inst_${UUID.randomUUID()}",
                                             name = finalName,
                                             mcVersion = selectedVersion,
-                                            loader = selectedLoader,
-                                            loaderVersion = if (selectedLoader == "fabric") selectedFabricVersion else "",
+                                            loader = if (isRustEngine) "horizon-rust" else selectedLoader,
+                                            loaderVersion = if (selectedLoader == "fabric") selectedFabricVersion else if (isRustEngine) "26.4.1" else "",
                                             icon = if (selectedLoader == "fabric") "fabric" else "crafting_table"
                                         )
                                         onInstanceCreated(newInstance)
@@ -553,6 +647,8 @@ fun NuxAddInstanceDialog(
                                 ) {
                                     Text(
                                         text = when {
+                                            isRustEngine && !isArm64Device -> "RUST REQUIRES ARM64"
+                                            isRustEngine -> "CREATE RUST INSTANCE"
                                             isLoadingFabric && selectedLoader == "fabric" -> tr("dialogs.btn_loading_fabric")
                                             selectedLoader == "fabric" && selectedFabricVersion.isBlank() -> tr("dialogs.fabric_unavailable")
                                             else -> tr("dialogs.btn_create_instance")
@@ -596,6 +692,8 @@ fun NuxAddInstanceDialog(
                             .padding(6.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxSize()) {
+                            // Java release channels are irrelevant for the fixed Horizon Rust build.
+                            if (!isRustEngine) {
                             // Category Filter Bar (Pill Tabs like Zalith)
                             Row(
                                 modifier = Modifier
@@ -651,7 +749,10 @@ fun NuxAddInstanceDialog(
                             }
 
                             Spacer(modifier = Modifier.height(4.dp))
+                            }
 
+                            // Java manifest search; Horizon has one engine version in this selector.
+                            if (!isRustEngine) {
                             // Search Field
                             Box(
                                 modifier = Modifier
@@ -709,6 +810,7 @@ fun NuxAddInstanceDialog(
                                 }
                             }
 
+                            }
                             Spacer(modifier = Modifier.height(3.dp))
 
                             // Version Count Header
@@ -720,14 +822,14 @@ fun NuxAddInstanceDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "VERSION LIST",
+                                    text = if (isRustEngine) "RUST ENGINE" else "VERSION LIST",
                                     color = Color(0xFF71717A),
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp
                                 )
                                 Text(
-                                    text = "${filteredVersions.size} versions found",
+                                    text = if (isRustEngine) "Horizon 26.4.1" else "${filteredVersions.size} versions found",
                                     color = Color(0xFF52525B),
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Medium
@@ -744,7 +846,7 @@ fun NuxAddInstanceDialog(
                                     .border(1.dp, Color(0x1AFFFFFF), innerBezelShape)
                                     .padding(3.dp)
                             ) {
-                                if (isLoadingVersions) {
+                                if (!isRustEngine && isLoadingVersions) {
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             CircularProgressIndicator(
@@ -760,7 +862,7 @@ fun NuxAddInstanceDialog(
                                             )
                                         }
                                     }
-                                } else if (filteredVersions.isEmpty()) {
+                                } else if (visibleVersions.isEmpty()) {
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Text(
                                             text = "No matching versions found",
@@ -774,12 +876,13 @@ fun NuxAddInstanceDialog(
                                         modifier = Modifier.fillMaxSize(),
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
-                                        items(filteredVersions, key = { it.id }) { item ->
+                                        items(visibleVersions, key = { it.id }) { item ->
                                             val isSelected = item.id == selectedVersion
                                             val itemShape = RoundedCornerShape(6.dp)
 
                                             // Determine Badge Color & Label based on item type
                                             val (badgeText, badgeBg, badgeTextColor) = when {
+                                                item.type == "rust" -> Triple("RUST", Color(0xFF22C55E).copy(alpha = 0.15f), Color(0xFF86EFAC))
                                                 item.type == "release" -> Triple("RELEASE", Color(0xFF00BFA5).copy(alpha = 0.15f), Color(0xFF00BFA5))
                                                 item.type == "snapshot" -> Triple("SNAPSHOT", Color(0xFF8B5CF6).copy(alpha = 0.15f), Color(0xFFA78BFA))
                                                 item.type == "old_beta" || item.id.startsWith("b") -> Triple("BETA", Color(0xFFF59E0B).copy(alpha = 0.15f), Color(0xFFFBBF24))
@@ -801,7 +904,10 @@ fun NuxAddInstanceDialog(
                                                         color = if (isSelected) NuxColors.ForestGreen else Color(0x14FFFFFF),
                                                         shape = itemShape
                                                     )
-                                                    .clickable { selectedVersion = item.id }
+                                                    .clickable {
+                                                        selectedVersion = item.id
+                                                        if (!isRustEngine) selectedJavaVersion = item.id
+                                                    }
                                                     .padding(horizontal = 8.dp, vertical = 4.5.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
