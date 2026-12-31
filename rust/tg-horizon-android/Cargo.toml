@@ -1,0 +1,16 @@
+[package]
+name = "tg-horizon-android"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "tg_horizon"
+crate-type = ["cdylib"]
+
+[dependencies]
+horizon-game = { git = "https://github.com/horizon-rust/horizon.git", rev = "4e159faaf5f882b33a205a520631c2f12ee1f5d9", default-features = false }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "android-native-activity"] }
+
+[patch.crates-io]
+winit = { path = "../winit-android-shim" }
