@@ -368,9 +368,9 @@ fun NuxAddInstanceDialog(
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Text("HORIZON RUST ENGINE", color = NuxColors.MintGreen, fontWeight = FontWeight.Black, fontSize = 9.sp)
-                                        Text("Minecraft Java 26.4.1 • Native Rust • Vulkan", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                        Text("Minecraft Java 26.4.1 • Native Rust • Vulkan / OpenGL ES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                         Text(
-                                            text = if (isArm64Device) "Eksperimental: runtime Android ARM64 belum tersedia di APK TG Launcher ini. Java Edition tetap normal." else "Rust membutuhkan perangkat Android ARM64. Java Edition tetap tersedia.",
+                                            text = if (isArm64Device) "Eksperimental: runtime native dan penyiapan resource masih tahap integrasi. Java Edition tetap normal." else "Rust membutuhkan perangkat Android ARM64. Java Edition tetap tersedia.",
                                             color = Color(0xFFCBD5E1),
                                             fontSize = 8.5.sp,
                                             lineHeight = 12.sp
