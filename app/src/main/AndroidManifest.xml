@@ -29,6 +29,19 @@
         android:allowNativeHeapPointerTagging="false"
         android:usesCleartextTraffic="true">
 
+        <!-- Native Horizon Rust game runtime. It starts only when a TG Rust instance is selected. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="false"
+            android:process=":horizon"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|keyboard|navigation"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="tg_horizon" />
+        </activity>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
