@@ -153,7 +153,7 @@ fn run_horizon(app: AndroidApp) -> Result<(), String> {
 
     // Winit must get this activity's AndroidApp before Horizon constructs an EventLoop. It must be
     // passed on the Android main-loop thread; do not move it to a detached worker.
-    winit::set_android_app(app);
+    winit::event_loop::set_android_app(app);
     horizon_client::entry::set_args(args);
     horizon_game::run_main(horizon_game::main);
     Ok(())
