@@ -66,6 +66,7 @@ jobs:
           set -euo pipefail
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           test -d "$ANDROID_NDK_HOME"
+          python3 rust/scripts/patch_winit_android.py
           cargo install cargo-ndk --locked
           cd rust/tg-horizon-android
           cargo ndk -t arm64-v8a -o ../../app/src/main/jniLibs build --release
