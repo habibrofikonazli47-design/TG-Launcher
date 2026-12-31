@@ -969,7 +969,8 @@ fun DashboardScreen() {
 
                                     // Primary PLAY action using TG electric blue
                                     val inst = selectedInstance
-                                    val isFullyDownloaded = inst != null && inst.isDownloaded && InstanceManager.isInstanceDownloaded(context, inst)
+                                    val isRustInstance = inst?.loader.equals("horizon-rust", ignoreCase = true)
+                                    val isFullyDownloaded = inst != null && !isRustInstance && inst.isDownloaded && InstanceManager.isInstanceDownloaded(context, inst)
                                     val playBtnShape = RoundedCornerShape((24.dp).resp())
 
                                     Row(
@@ -979,6 +980,15 @@ fun DashboardScreen() {
                                             .clickable {
                                                 if (inst == null) {
                                                     handleRequestCreateInstance()
+                                                    return@clickable
+                                                }
+
+                                                if (isRustInstance) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "TG Rust 26.4.1 tersimpan sebagai instance eksperimental. Runtime native Horizon Android belum tersedia, jadi jalur Java tidak akan dijalankan.",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
                                                     return@clickable
                                                 }
 
@@ -1058,7 +1068,7 @@ fun DashboardScreen() {
                                             modifier = Modifier.size((20.dp).resp())
                                         )
                                         Text(
-                                            text = if (inst == null) tr("dashboard.play_new_instance") else if (isFullyDownloaded) tr("dashboard.play_button") else tr("dashboard.play_download"),
+                                            text = if (inst == null) tr("dashboard.play_new_instance") else if (isRustInstance) "TG RUST · EXPERIMENTAL" else if (isFullyDownloaded) tr("dashboard.play_button") else tr("dashboard.play_download"),
                                             color = Color(0xFF09090B),
                                             fontWeight = FontWeight.Black,
                                             fontSize = (15.sp).resp(),
